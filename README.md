@@ -39,7 +39,7 @@ claude.ai bağlantısı ile açılan sürüm tarayıcıda çalışır ama claude
 
 ## Güncelleme
 
-Dosyalar değişince `C:\Users\akdem\AppData\Local\Temp\claude\...\push.ps1` benzeri bir betikle GitHub CLI (`D:\claude\tools\gh`) üzerinden depoya yeniden yüklenir; telefondaki uygulama bir sonraki açılışta yeni sürümü alır.
+Dosyalar değişince bu klasördeki `yayinla.ps1` çalıştırılır: GitHub CLI (`D:\claude\tools\gh`) ile dosyaları depoya yükler. Telefondaki uygulama bir sonraki açılışta yeni sürümü alır.
 
 ## Bilgisayarda deneme
 
