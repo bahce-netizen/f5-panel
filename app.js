@@ -4,7 +4,9 @@ const CH = [['ty', 'Trendyol'], ['ys', 'Yemeksepeti'], ['gt', 'Getir'], ['mg', '
 const CHMAP = { 'trendyol by uber eats': 'ty', 'deliveryhero': 'ys', 'getir by uber eats': 'gt', 'getir yemek': 'gt', 'migros yemek': 'mg', 'uber eats (trendyol + getir)': 'ub' };
 const GROUPS = ['Burger', 'Burger Menü', 'Promosyonlu Menü', 'Pizza', 'Pizza Menü', 'Sandviç', 'Dürüm', 'Cajun Sepeti & Full Menü', 'Salata', 'Yan Ürün', 'Sos', 'Tatlı', 'İçecek', 'Seçim / Ekstra', 'Diğer'];
 const KPI_GROUPS = ['Pizza', 'Sandviç', 'Dürüm', 'Salata', 'Cajun Sepeti & Full Menü', 'Promosyonlu Menü', 'Sos'];
-const PERIODS = [['anlik', 'Anlık'], ['gunluk', 'Günlük'], ['haftalik', 'Haftalık'], ['aylik', 'Aylık']];
+const PERIODS = [['anlik', 'Anlık'], ['gunluk', 'Gün'], ['haftalik', 'Hafta'], ['aylik', 'Ay']];
+const TITLES = { ozet: 'Özet', urunler: 'Ürünler', kanallar: 'Kanallar', gruplar: 'Gruplar', eslesmeyen: 'Eşleşmeyenler' };
+const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DAY = 864e5;
 
 const $ = id => document.getElementById(id);
@@ -125,7 +127,7 @@ const cacheKey = () => `${st.period}|${st.off}|${st.rid}`;
 
 async function load(quiet) {
   if (!auth?.token || busy) return;
-  busy = true; err = ''; $('reload').disabled = true; $('reload').textContent = 'Yükleniyor';
+  busy = true; err = ''; $('reload').classList.add('spin');
   const rg = range(st.period, st.off), ck = cacheKey();
   try {
     const [cur, old] = await Promise.all([salesItems(rg.start, rg.end, st.rid), salesItems(rg.prev[0], rg.prev[1], st.rid)]);
@@ -137,7 +139,7 @@ async function load(quiet) {
     err = e.message || String(e);
     if (!quiet) toast(err, 6000);
   } finally {
-    busy = false; $('reload').disabled = false; $('reload').textContent = 'Yenile';
+    busy = false; $('reload').classList.remove('spin');
     render();
   }
 }
@@ -175,13 +177,22 @@ function render() {
   const logged = !!auth?.token;
   document.body.classList.toggle('out', !logged);
   if (!logged) { $('view').innerHTML = vLogin(); bindLogin(); return; }
-  const rg = range(st.period, st.off);
+  const rg = range(st.period, st.off), live = st.period === 'anlik';
+  $('title').textContent = TITLES[id];
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === st.period));
-  $('plabel').textContent = rg.label;
-  $('pnav').hidden = st.period === 'anlik';
+  const upd = fetchedAt ? `Güncellendi ${hm(new Date(fetchedAt))}` : (busy ? 'Adisyo\'dan çekiliyor…' : '');
+  $('plabel').innerHTML = live
+    ? `<span class="live"><i></i>Canlı</span><small>Bugün 07:00'den beri${upd ? ' · ' + esc(upd) : ''}</small>`
+    : `${esc(rg.label)}<small>${esc(upd)}</small>`;
+  $('pprev').style.visibility = $('pnext').style.visibility = live ? 'hidden' : '';
   $('pnext').disabled = !!rg.last;
-  $('meta').textContent = fetchedAt ? `Güncellendi ${hm(new Date(fetchedAt))}${st.period === 'anlik' ? ' · dakikada bir yenilenir' : ''}` : (busy ? 'Adisyo\'dan çekiliyor…' : '');
-  if (!data) { $('view').innerHTML = err ? `<div class="empty"><b>Veri alınamadı</b>${esc(err)}<br>İnternet bağlantısını kontrol edip Yenile'ye basın.</div>` : `<div class="empty"><b>Yükleniyor…</b>${esc(rg.label)} satışları Adisyo'dan çekiliyor.</div>`; return; }
+  if (!data) {
+    $('view').innerHTML = err
+      ? `<div class="empty"><b>Veri alınamadı</b>${esc(err)}<br><button class="linkbtn" type="button" id="retry">Tekrar dene</button></div>`
+      : `<div class="hero"><div class="skel"></div><div class="skel"></div></div><div class="skel" style="height:220px"></div>`;
+    if (err) $('retry').onclick = () => load();
+    return;
+  }
   $('view').innerHTML = views[id]();
   if (id === 'urunler') bindProducts();
   if (id === 'ozet') $('logout').onclick = async () => { await del('auth'); await del('cache'); auth = null; data = prev = null; render(); };
@@ -190,13 +201,17 @@ addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
 function vLogin() {
   return `<form class="login" id="lf" autocomplete="on">
-   <h1>Adisyo ile giriş</h1>
-   <p class="note">F5 Panel satışları doğrudan Adisyo Patron'dan çeker. Adisyo Patron kullanıcı adı ve şifrenizi girin. Bilgiler sadece bu telefonda kalır ve yalnızca Adisyo'ya gönderilir.</p>
-   <label>Kullanıcı adı<input name="u" autocomplete="username" required value="${esc(auth?.username || '')}"></label>
-   <label>Şifre<input name="p" type="password" autocomplete="current-password" required></label>
-   <label class="chk"><input type="checkbox" name="r" checked> Beni hatırla (oturum bitince otomatik yeniden giriş)</label>
-   <button class="btn pri" type="submit">Giriş yap</button>
-   <p class="note" id="lerr" role="alert"></p></form>`;
+   <img class="logo" src="icons/icon-192.png" alt="" width="72" height="72">
+   <h1>F5 Panel</h1>
+   <p class="cap">Satışlar doğrudan Adisyo Patron'dan gelir. Bilgileriniz yalnızca bu telefonda kalır ve sadece Adisyo'ya gönderilir.</p>
+   <div class="fields">
+    <input name="u" autocomplete="username" required placeholder="Adisyo kullanıcı adı" aria-label="Adisyo kullanıcı adı" value="${esc(auth?.username || '')}">
+    <input name="p" type="password" autocomplete="current-password" required placeholder="Şifre" aria-label="Şifre">
+   </div>
+   <label class="toggle">Beni hatırla<input type="checkbox" name="r" role="switch" checked></label>
+   <p class="cap" style="text-align:left;margin:8px 16px 0">Açıkken oturum bittiğinde uygulama kendisi yeniden giriş yapar.</p>
+   <button class="primary" type="submit">Giriş yap</button>
+   <p class="cap" id="lerr" role="alert"></p></form>`;
 }
 function bindLogin() {
   $('lf').onsubmit = async e => {
@@ -212,63 +227,75 @@ function bindLogin() {
   };
 }
 
-function chBar(t) {
-  const sum = CH.reduce((s, [c]) => s + (t[c] || 0), 0) || 1;
-  return `<div class="sbar" role="img" aria-label="Kanal payları">${CH.map(([c]) => t[c] ? `<i style="width:${t[c] / sum * 100}%;background:${chColor(c)}"></i>` : '').join('')}</div>`;
-}
-function legend(t, fmt) {
-  const sum = CH.reduce((s, [c]) => s + (t[c] || 0), 0) || 1;
-  return `<ul class="legend">${CH.filter(([c]) => t[c]).map(([c, n]) => `<li><span class="sw" style="background:${chColor(c)}"></span>${n} <b>${fmt(t[c])}</b> <span style="color:var(--mute)">${pct(t[c] / sum)}</span></li>`).join('')}</ul>`;
+const chSum = t => CH.reduce((s, [c]) => s + (t[c] || 0), 0);
+function stack(t) {
+  const sum = chSum(t) || 1;
+  return `<div class="stack" role="img" aria-label="Kanal payları">${CH.map(([c]) => t[c] ? `<i style="flex:${t[c] / sum};background:${chColor(c)}"></i>` : '').join('')}</div>`;
 }
 function delta(cur, old, fmt = n0) {
-  if (!old && !cur) return '';
+  if (!old && !cur) return '<em class="dl none">–</em>';
   const d = cur - old, cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-  const r = old ? ` (${d >= 0 ? '+' : '−'}${pct(Math.abs(d) / old)})` : '';
-  return `<em class="dl ${cls}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${d ? fmt(Math.abs(d)) : '0'}${r}</em>`;
+  const arrow = d > 0 ? '▲' : d < 0 ? '▼' : '';
+  const txt = old ? pct(Math.abs(d) / old) : (fmt(Math.abs(d)));
+  return `<em class="dl ${cls}" title="Önceki: ${esc(fmt(old) === '–' ? '0' : fmt(old))}">${arrow} ${d ? txt : 'Aynı'}</em>`;
 }
+const empty = (t, s) => `<div class="empty"><b>${t}</b>${s}</div>`;
+const NOSALE = empty('Bu dönemde satış yok', 'Başka bir dönem veya şube seçin.');
 
 function vOzet() {
   const k = data.kpi, pk = prev.kpi, rg = range(st.period, st.off);
-  const tiles = KPI_GROUPS.map(g => [g, n0(k.g[g]), delta(k.g[g], pk.g[g])]).concat([['Toplam ciro', tl(k.ciro), delta(k.ciro, pk.ciro, tl)], ['Eşleşmeyen ürün adedi', n0(k.un), '']]);
-  const top = [...data.prods].sort((a, b) => b.tot - a.tot).slice(0, 8), max = top[0]?.tot || 1;
-  return `<h1>Genel özet</h1>
-  <p class="note">${esc(rg.label)} · değişimler ${rg.cmp}.</p>
-  <div class="hero"><div><span>Burger çıkışı</span><strong>${n0(k.burger)}</strong>${delta(k.burger, pk.burger)}</div><div><span>İçecek çıkışı</span><strong>${n0(k.drink)}</strong>${delta(k.drink, pk.drink)}</div></div>
-  <div class="tiles">${tiles.map(([n, v, d], i) => `<div class="tile${i === tiles.length - 1 && k.un ? ' warn' : ''}"><span>${n}</span><strong>${v}</strong>${d}</div>`).join('')}</div>
-  <div class="two">
-   <section><h2>Satılan ürün adedi, kanallara göre</h2>${data.rows ? chBar(data.chT) + legend(data.chT, n0) : '<p class="note">Bu dönemde satış yok.</p>'}</section>
-   <section><h2>En çok çıkan ürünler</h2>${top.length ? `<ul class="rows">${top.map(p => `<li><span class="nm">${esc(p.name)}</span><span class="v">${n0(p.tot)}</span><div class="bar"><i style="width:${p.tot / max * 100}%"></i></div></li>`).join('')}</ul>` : '<p class="note">Bu dönemde satış yok.</p>'}</section>
+  const tiles = KPI_GROUPS.filter(g => k.g[g] || pk.g[g]);
+  const top = [...data.prods].sort((a, b) => b.tot - a.tot).slice(0, 6), max = top[0]?.tot || 1;
+  const sum = chSum(data.chT) || 1;
+  return `<div class="hero">
+    <div class="card"><span class="lbl">Burger çıkışı</span><span class="big">${n0(k.burger)}</span>${delta(k.burger, pk.burger)}</div>
+    <div class="card"><span class="lbl">İçecek çıkışı</span><span class="big">${n0(k.drink)}</span>${delta(k.drink, pk.drink)}</div>
   </div>
-  <p class="note" style="margin-top:20px">Kaynak: Adisyo Patron, iş günü 07:00–07:00. Toplam çıkış, menü içinde 0 TL seçilen ürünleri de sayar. <button class="linkbtn" id="logout" type="button">Adisyo oturumunu kapat</button></p>`;
+  <div class="kpis">
+    <div class="card wide"><span class="lbl">Toplam ciro</span><span class="mid">${tl(k.ciro)}</span>${delta(k.ciro, pk.ciro, tl)}</div>
+    ${tiles.map(g => `<div class="card"><span class="lbl">${esc(g)}</span><span class="mid">${n0(k.g[g])}</span>${delta(k.g[g], pk.g[g])}</div>`).join('')}
+  </div>
+  <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
+  ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
+  <section class="sec"><h2>Kanallar</h2>
+   ${data.rows ? `<ul class="list"><li style="display:block;min-height:0;padding:16px 16px 10px">${stack(data.chT)}</li>${CH.filter(([c]) => data.chT[c]).map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])} <span style="color:var(--ink2);font-weight:500;font-size:14px">${pct(data.chT[c] / sum)}</span></span></li>`).join('')}</ul>` : NOSALE}
+  </section>
+  <section class="sec"><h2>En çok çıkanlar</h2>
+   ${top.length ? `<ul class="list">${top.map(p => `<li><span class="nm">${esc(p.name)}</span><span class="v">${n0(p.tot)}</span><div class="meter"><i style="width:${p.tot / max * 100}%"></i></div></li>`).join('')}</ul>
+   <p class="cap"><a href="#urunler" class="linkbtn" style="padding:4px 0">Tüm ürünler ›</a></p>` : NOSALE}
+  </section>
+  <p class="cap" style="margin-top:28px">Kaynak: Adisyo Patron · iş günü 07:00–07:00 · toplam çıkış menü içinde 0 TL seçilen ürünleri de sayar.</p>
+  <p class="cap"><button class="linkbtn" id="logout" type="button">Adisyo oturumunu kapat</button></p>`;
 }
 
 function prodHtml(p) {
   const open = ui.open.has(p.group + '|' + p.name);
-  return `<div class="prod${open ? ' open' : ''}" data-k="${esc(p.group + '|' + p.name)}">
+  return `<li class="prod${open ? ' open' : ''}" data-k="${esc(p.group + '|' + p.name)}">
    <button type="button" aria-expanded="${open}"><span class="nm">${esc(p.name)}</span><span class="v">${n0(p.tot)}</span>
-   <span class="sub">Ücretli ${n0(p.paid)} · Menü içi ${n0(p.menu)} · ${tl(p.ciro)}</span><span class="pay">${pct(p.share)}</span></button>
-   <div class="det">${chBar(p.ch)}<dl>${CH.map(([c, n]) => `<div><dt><span class="sw" style="background:${chColor(c)}"></span>${n}</dt><dd>${n0(p.ch[c])}</dd></div>`).join('')}</dl>
-   ${p.raw.length > 1 || p.raw[0] !== p.name ? `<div class="raw">Adisyo adları: ${p.raw.map(esc).join(' · ')}</div>` : ''}</div></div>`;
+   <span class="sub">${n0(p.paid)} ücretli · ${n0(p.menu)} menü içi · ${tl(p.ciro)}</span><span class="pay">${pct(p.share)}</span></button>
+   <div class="det">${stack(p.ch)}<dl>${CH.filter(([c]) => p.ch[c]).map(([c, n]) => `<div><dt><span class="dot" style="background:${chColor(c)};width:8px;height:8px;border-radius:50%;display:inline-block"></span>${n}</dt><dd>${n0(p.ch[c])}</dd></div>`).join('')}</dl>
+   ${p.raw.length > 1 || p.raw[0] !== p.name ? `<div class="raw">Adisyo adları: ${p.raw.map(esc).join(' · ')}</div>` : ''}</div></li>`;
 }
 function plist() {
   const q = key(ui.q), s = ui.sort;
   const cmp = s === 'name' ? (a, b) => a.name.localeCompare(b.name, 'tr') : (a, b) => b[s] - a[s];
   const html = data.groups.filter(g => !ui.grp || g.name === ui.grp).map(g => {
     const ps = data.prods.filter(p => p.group === g.name && (!q || key(p.name).includes(q) || p.raw.some(r => key(r).includes(q)))).sort(cmp);
-    return ps.length ? `<section class="grp"><h3>${esc(g.name)}<small>${n0(g.tot)} adet · ${tl(g.ciro)}</small></h3>${ps.map(prodHtml).join('')}</section>` : '';
+    return ps.length ? `<section class="grp"><h3><span>${esc(g.name)}</span><span>${n0(g.tot)} adet · ${tl(g.ciro)}</span></h3><ul class="list">${ps.map(prodHtml).join('')}</ul></section>` : '';
   }).join('');
   if (html) return html;
-  return ui.q ? `<div class="empty"><b>Sonuç yok</b>"${esc(ui.q)}" ile eşleşen ürün bulunamadı. Aramayı kısaltın veya grup filtresini kaldırın.</div>` : `<div class="empty"><b>Bu dönemde satış yok</b>Başka bir dönem veya şube seçin.</div>`;
+  return ui.q ? empty('Sonuç yok', `"${esc(ui.q)}" ile eşleşen ürün bulunamadı.`) : NOSALE;
 }
 function vUrunler() {
-  const sorts = [['tot', 'Toplam çıkış'], ['paid', 'Ücretli satış'], ['menu', 'Menü içi'], ['ciro', 'Ciro'], ['name', 'Ad (A–Z)']];
+  const sorts = [['tot', 'Toplam'], ['paid', 'Ücretli'], ['menu', 'Menü içi'], ['ciro', 'Ciro'], ['name', 'A–Z']];
   if (ui.grp && !data.groups.some(g => g.name === ui.grp)) ui.grp = '';
-  return `<h1>Ürünler</h1>
-  <div class="tools"><input type="search" id="q" placeholder="Ürün ara" value="${esc(ui.q)}" aria-label="Ürün ara">
-  <select id="sort" aria-label="Sıralama">${sorts.map(([v, n]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div class="chips" role="group" aria-label="Grup filtresi"><button class="chip" type="button" data-g="" aria-pressed="${!ui.grp}">Tümü</button>${data.groups.map(g => `<button class="chip" type="button" data-g="${esc(g.name)}" aria-pressed="${ui.grp === g.name}">${esc(g.name)}</button>`).join('')}</div>
-  <p class="note">Satıra dokunun: kanal dağılımı açılır. Sağdaki yüzde, ürünün grup içi payıdır.</p>
-  <div class="plist" id="plist">${plist()}</div>`;
+  return `<div class="search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="q" placeholder="Ara" value="${esc(ui.q)}" aria-label="Ürün ara"></div>
+  <div class="tools">
+   <div class="chips" role="group" aria-label="Grup"><button class="chip" type="button" data-g="" aria-pressed="${!ui.grp}">Tümü</button>${data.groups.map(g => `<button class="chip" type="button" data-g="${esc(g.name)}" aria-pressed="${ui.grp === g.name}">${esc(g.name)}</button>`).join('')}</div>
+   <label class="sort"><select id="sort" aria-label="Sıralama">${sorts.map(([v, n]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>${n}</option>`).join('')}</select>${CHEV}</label>
+  </div>
+  <div id="plist">${plist()}</div>
+  <p class="cap" style="margin-top:14px">Satıra dokunun: kanal dağılımı açılır. Sağdaki yüzde, ürünün grubundaki payıdır.</p>`;
 }
 function bindProducts() {
   const pl = $('plist');
@@ -288,49 +315,45 @@ function bindProducts() {
   };
 }
 
-function donut(t) {
-  const sum = CH.reduce((s, [c]) => s + (t[c] || 0), 0);
+function donut(t, center, sub) {
+  const sum = chSum(t);
   if (!sum) return '';
   let a = -Math.PI / 2, out = '';
-  const R = 60, r = 38, P = (ang, rad) => [75 + rad * Math.cos(ang), 75 + rad * Math.sin(ang)].map(v => v.toFixed(2)).join(' ');
+  const R = 84, r = 64, P = (ang, rad) => [90 + rad * Math.cos(ang), 90 + rad * Math.sin(ang)].map(v => v.toFixed(2)).join(' ');
   for (const [c] of CH) {
     const v = t[c] || 0; if (!v) continue;
     const da = v / sum * Math.PI * 2;
-    if (da >= Math.PI * 2 - 1e-6) { out += `<circle cx="75" cy="75" r="${(R + r) / 2}" fill="none" stroke="${chColor(c)}" stroke-width="${R - r}"/>`; break; }
+    if (da >= Math.PI * 2 - 1e-6) { out += `<circle cx="90" cy="90" r="${(R + r) / 2}" fill="none" stroke="${chColor(c)}" stroke-width="${R - r}"/>`; break; }
     const b = a + da, L = da > Math.PI ? 1 : 0;
-    out += `<path d="M${P(a, R)} A${R} ${R} 0 ${L} 1 ${P(b, R)} L${P(b, r)} A${r} ${r} 0 ${L} 0 ${P(a, r)}Z" fill="${chColor(c)}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    out += `<path d="M${P(a, R)} A${R} ${R} 0 ${L} 1 ${P(b, R)} L${P(b, r)} A${r} ${r} 0 ${L} 0 ${P(a, r)}Z" fill="${chColor(c)}" stroke="var(--bg2)" stroke-width="2"/>`;
     a = b;
   }
-  return `<svg viewBox="0 0 150 150" role="img" aria-label="Kanal payı halka grafiği">${out}</svg>`;
+  return `<svg viewBox="0 0 180 180" role="img" aria-label="Kanal payları">${out}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="700">${esc(center)}</text><text x="90" y="108" text-anchor="middle" font-size="11" style="fill:var(--ink2)">${esc(sub)}</text></svg>`;
 }
 function vKanallar() {
-  if (!data.rows) return `<h1>Kanallar</h1><div class="empty"><b>Bu dönemde satış yok</b>Başka bir dönem veya şube seçin.</div>`;
-  const sT = CH.reduce((s, [c]) => s + (data.chT[c] || 0), 0) || 1, sC = CH.reduce((s, [c]) => s + (data.chC[c] || 0), 0) || 1;
-  return `<h1>Kanallar</h1>
-  <div class="two">
-   <section><h2>Ürün adedi payı</h2><div class="donut">${donut(data.chT)}${legend(data.chT, n0)}</div></section>
-   <section><h2>Ciro payı</h2><div class="donut">${donut(data.chC)}${legend(data.chC, tl)}</div></section>
-  </div>
-  <h2>Kanal tablosu</h2>
-  <div class="scroll"><table><thead><tr><th>Kanal</th><th>Adet</th><th>Adet payı</th><th>Ciro</th><th>Ciro payı</th><th>Önceki ciro</th></tr></thead><tbody>
-  ${CH.filter(([c]) => data.chT[c] || data.chC[c] || prev.chC[c]).map(([c, n]) => `<tr><td><span class="sw" style="display:inline-block;background:${chColor(c)};margin-right:6px"></span>${n}</td><td>${n0(data.chT[c])}</td><td>${pct((data.chT[c] || 0) / sT)}</td><td>${tl(data.chC[c] || 0)}</td><td>${pct((data.chC[c] || 0) / sC)}</td><td>${tl(prev.chC[c] || 0)}</td></tr>`).join('')}
-  </tbody></table></div>
-  <p class="note" style="margin-top:12px">"Getir by Uber Eats" ve "Getir Yemek" Getir altında toplanır. Paket, Gel Al ve salon satışları Diğer'dedir. Adetler 0 TL menü içi satırları da içerir.</p>`;
+  if (!data.rows) return NOSALE;
+  const sT = chSum(data.chT) || 1, sC = chSum(data.chC) || 1;
+  const rows = CH.filter(([c]) => data.chT[c] || data.chC[c] || prev.chC[c]);
+  return `<div class="card donut">${donut(data.chC, nf.format(Math.round(sC / 1000)) + 'K ₺', 'ciro')}</div>
+  <section class="sec"><h2>Ciro</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${tl(data.chC[c] || 0)}</span>
+   <span class="sub">${pct((data.chC[c] || 0) / sC)} pay · önceki ${tl(prev.chC[c] || 0)} ${delta(data.chC[c] || 0, prev.chC[c] || 0, tl)}</span></li>`).join('')}</ul></section>
+  <section class="sec"><h2>Ürün adedi</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])}</span>
+   <span class="sub">${pct((data.chT[c] || 0) / sT)} pay</span></li>`).join('')}</ul></section>
+  <p class="cap">"Getir by Uber Eats" ve "Getir Yemek" Getir'de toplanır. Paket, Gel Al ve salon satışları Diğer'dedir. Adetler menü içi 0 TL ürünleri de sayar.</p>`;
 }
 function vGruplar() {
-  if (!data.groups.length) return `<h1>Gruplar</h1><div class="empty"><b>Bu dönemde satış yok</b>Başka bir dönem veya şube seçin.</div>`;
+  if (!data.groups.length) return NOSALE;
   const max = Math.max(...data.groups.map(g => g.tot), 1), sum = data.groups.reduce((s, g) => s + g.ciro, 0) || 1;
   const pg = Object.fromEntries(prev.groups.map(g => [g.name, g.tot]));
-  return `<h1>Gruplar</h1><p class="note">Çubuk: toplam çıkış adedi. Altta ciro ve toplam cirodaki payı.</p>
-  <ul class="rows">${[...data.groups].sort((a, b) => b.tot - a.tot).map(g => `<li><span class="nm">${esc(g.name)}</span><span class="v">${n0(g.tot)} ${delta(g.tot, pg[g.name] || 0)}</span>
-   <div class="bar"><i style="width:${g.tot / max * 100}%"></i></div>
-   <span class="sub">Ücretli ${n0(g.paid)} · Menü içi ${n0(g.menu)} · ${g.n} ürün · ${tl(g.ciro)} (${pct(g.ciro / sum)})</span></li>`).join('')}</ul>`;
+  return `<ul class="list">${[...data.groups].sort((a, b) => b.tot - a.tot).map(g => `<li><span class="nm">${esc(g.name)}</span><span class="v">${n0(g.tot)}</span>
+   <div class="meter"><i style="width:${g.tot / max * 100}%"></i></div>
+   <span class="sub" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><span>${n0(g.paid)} ücretli · ${n0(g.menu)} menü içi · ${tl(g.ciro)} (${pct(g.ciro / sum)})</span>${delta(g.tot, pg[g.name] || 0)}</span></li>`).join('')}</ul>
+  <p class="cap">Çubuk toplam çıkış adedini gösterir; değişim ${esc(range(st.period, st.off).cmp)}.</p>`;
 }
 function vUn() {
-  if (!data.un.length) return `<h1>Eşleşmeyenler</h1><div class="empty"><b>Tüm ürünler eşleşti</b>Bu dönemdeki her ürün adı eşleştirme tablosunda var.</div>`;
-  return `<h1>Eşleşmeyenler</h1>
-  <p class="note">${data.un.length} ürün adı eşleştirme tablosunda yok (toplam ${n0(data.kpi.un)} adet). Bunlar burger ve içecek çıkışına sayılmaz. Tabloya eklenmesi için bu listeyi iletin.</p>
-  <ul class="rows">${data.un.map(a => `<li><span class="nm">${esc(a.name)}</span><span class="v">${n0(a.tot)}</span><span class="sub">Ücretli ${n0(a.paid)} · Menü içi ${n0(a.menu)} · ${tl(a.ciro)} · ${CH.filter(([c]) => a.ch[c]).map(([c, n]) => n + ' ' + n0(a.ch[c])).join(', ')}</span></li>`).join('')}</ul>`;
+  if (!data.un.length) return empty('Tüm ürünler eşleşti', 'Bu dönemdeki her ürün adı eşleştirme tablosunda var.');
+  return `<p class="cap" style="margin:0 4px 12px">${data.un.length} ürün adı eşleştirme tablosunda yok (${n0(data.kpi.un)} adet). Bunlar burger ve içecek çıkışına sayılmaz; tabloya eklenmeleri için listeyi iletin.</p>
+  <ul class="list">${data.un.map(a => `<li><span class="nm">${esc(a.name)}</span><span class="v">${n0(a.tot)}</span><span class="sub">${n0(a.paid)} ücretli · ${n0(a.menu)} menü içi · ${tl(a.ciro)} · ${CH.filter(([c]) => a.ch[c]).map(([c, n]) => n + ' ' + n0(a.ch[c])).join(', ')}</span></li>`).join('')}</ul>`;
 }
 
 // ---------- start ----------
