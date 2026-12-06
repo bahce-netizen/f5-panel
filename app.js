@@ -59,12 +59,19 @@ async function salesItems(start, end, rid) {
 // Net ciro = what the orders were actually sold for after discounts (Adisyo "Satış Özeti" Toplam Satış Tutarı).
 async function settlement(start, end, rid) {
   const d = (await api('reporting/settlementreport', { startDate: start.toISOString(), endDate: end.toISOString(), paymentTypes: '', orderTypes: '', externalApps: '', restaurantIds: rid || '', salesChannelIds: '' }))?.data || {};
-  const ch = {};
-  for (const o of d.orderTypeBasedReport || []) { const c = CHMAP[key(o.name)] || 'dg'; ch[c] = (ch[c] || 0) + (+o.salesAmount || 0); }
+  const ch = {}, no = {};
+  for (const o of d.orderTypeBasedReport || []) { const c = CHMAP[key(o.name)] || 'dg'; ch[c] = (ch[c] || 0) + (+o.salesAmount || 0); no[c] = (no[c] || 0) + (+o.orderCount || 0); }
   const s = d.summary || {};
-  return { net: +s.salesAmount || 0, gross: +s.grossAmount || 0, ch };
+  return { net: +s.salesAmount || 0, gross: +s.grossAmount || 0, ch, no };
 }
-function withNet(c, s) { c.kpi.brut = s.gross; c.kpi.ciro = s.net; c.chC = s.ch; return c; }
+// Platform deductions on net ciro: [share of net ciro, fixed TL per order]. Yemeksepeti: 12% commission + ~3.5% tax/stopaj, own courier 120 TL.
+const FEES = { ty: [0.384, 0], gt: [0.384, 0], ub: [0.384, 0], mg: [0.40, 0], ys: [0.155, 120], dg: [0, 0] };
+function withNet(c, s) {
+  c.kpi.brut = s.gross; c.kpi.ciro = s.net; c.chC = s.ch; c.chF = {};
+  for (const [ch] of CH) c.chF[ch] = (s.ch[ch] || 0) * FEES[ch][0] + (s.no[ch] || 0) * FEES[ch][1];
+  c.kpi.fee = Object.values(c.chF).reduce((a, b) => a + b, 0);
+  return c;
+}
 
 // ---------- periods (business day starts 07:00) ----------
 function bizStart(d) { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7); if (d < s) s.setDate(s.getDate() - 1); return s; }
@@ -90,7 +97,7 @@ function range(p, off) {
 // ---------- statistics (same logic as the ÜRÜN ÇIKIŞ RAPORU sheet) ----------
 let MAP = new Map(), COST = {}; // COST: report product name -> estimated unit cost (costs.json)
 function compute(items) {
-  const by = new Map(), chT = {}, chC = {};
+  const by = new Map(), chT = {}, chC = {}, chK = {};
   let ciro = 0;
   for (const it of items) {
     const nm = it.productName;
@@ -102,6 +109,7 @@ function compute(items) {
     if (price > 0) a.paid += adet; else if (price === 0) a.menu += adet;
     a.tot += adet; a.ciro += tut; a.ch[ch] = (a.ch[ch] || 0) + adet;
     chT[ch] = (chT[ch] || 0) + adet; chC[ch] = (chC[ch] || 0) + tut;
+    const m = MAP.get(k); if (m) chK[ch] = (chK[ch] || 0) + adet * (COST[m[1]] || 0);
     ciro += tut;
   }
   const prods = new Map(), un = [];
@@ -125,7 +133,7 @@ function compute(items) {
   return {
     rows: items.length,
     kpi: { burger, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
-    groups: groups.filter(g => g.n), prods: [...prods.values()], un, chT, chC
+    groups: groups.filter(g => g.n), prods: [...prods.values()], un, chT, chC, chK
   };
 }
 
@@ -264,6 +272,7 @@ function vOzet() {
   </div>
   <div class="card ciro"><div><span class="lbl">Net ciro</span><span class="mid">${tl(k.ciro)}</span>${k.brut != null ? `<span class="lbl" style="font-size:13px">İndirim öncesi ${tl(k.brut)} · KDV dahil</span>` : ''}</div>${delta(k.ciro, pk.ciro, tl)}</div>
   ${k.cost != null ? `<div class="card ciro"><div><span class="lbl">Brüt kâr · marj ${pct(k.ciro ? (k.ciro - k.cost) / k.ciro : 0)}</span><span class="mid">${tl(k.ciro - k.cost)}</span><span class="lbl" style="font-size:13px">Tahmini maliyet ${tl(k.cost)}</span></div>${delta(k.ciro - k.cost, pk.ciro - (pk.cost || 0), tl)}</div>` : ''}
+  ${k.fee != null && k.cost != null ? `<div class="card ciro"><div><span class="lbl">Ele geçen · marj ${pct(k.ciro ? (k.ciro - k.fee - k.cost) / k.ciro : 0)}</span><span class="mid">${tl(k.ciro - k.fee - k.cost)}</span><span class="lbl" style="font-size:13px">Platform kesintisi ${tl(k.fee)} (YS kurye dahil)</span></div>${delta(k.ciro - k.fee - k.cost, pk.ciro - (pk.fee || 0) - (pk.cost || 0), tl)}</div>` : ''}
   <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
   ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(g => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(k.g[g])}${delta(k.g[g], pk.g[g])}</span></li>`).join('')}</ul></section>` : ''}
   ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
@@ -347,7 +356,7 @@ function vKanallar() {
   const rows = CH.filter(([c]) => data.chT[c] || data.chC[c] || prev.chC[c]);
   return `<div class="card donut">${donut(data.chC, nf.format(Math.round(sC / 1000)) + 'K ₺', 'ciro')}</div>
   <section class="sec"><h2>Ciro</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${tl(data.chC[c] || 0)}</span>
-   <span class="sub">${pct((data.chC[c] || 0) / sC)} pay · önceki ${tl(prev.chC[c] || 0)} ${delta(data.chC[c] || 0, prev.chC[c] || 0, tl)}</span></li>`).join('')}</ul></section>
+   <span class="sub">${pct((data.chC[c] || 0) / sC)} pay · önceki ${tl(prev.chC[c] || 0)} ${delta(data.chC[c] || 0, prev.chC[c] || 0, tl)}${data.chF ? `<br>Kesinti ${tl(data.chF[c] || 0)} · maliyet ${tl(data.chK?.[c] || 0)}<br>Ele geçen <b style="color:var(--ink)">${tl((data.chC[c] || 0) - (data.chF[c] || 0) - (data.chK?.[c] || 0))}</b>` : ''}</span></li>`).join('')}</ul></section>
   <section class="sec"><h2>Ürün adedi</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])}</span>
    <span class="sub">${pct((data.chT[c] || 0) / sT)} pay</span></li>`).join('')}</ul></section>
   <p class="cap">"Getir by Uber Eats" ve "Getir Yemek" Getir'de toplanır. Paket, Gel Al ve salon satışları Diğer'dedir. Adetler menü içi 0 TL ürünleri de sayar.</p>`;
