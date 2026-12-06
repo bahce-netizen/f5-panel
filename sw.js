@@ -1,4 +1,4 @@
-const V = 'f5-panel-v3';
+const V = 'f5-panel-v4';
 const SHELL = ['./', 'index.html', 'app.js', 'mapping.json', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
