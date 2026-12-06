@@ -251,11 +251,9 @@ function vOzet() {
     <div class="card"><span class="lbl">Burger çıkışı</span><span class="big">${n0(k.burger)}</span>${delta(k.burger, pk.burger)}</div>
     <div class="card"><span class="lbl">İçecek çıkışı</span><span class="big">${n0(k.drink)}</span>${delta(k.drink, pk.drink)}</div>
   </div>
-  <div class="kpis">
-    <div class="card wide"><span class="lbl">Toplam ciro</span><span class="mid">${tl(k.ciro)}</span>${delta(k.ciro, pk.ciro, tl)}</div>
-    ${tiles.map(g => `<div class="card"><span class="lbl">${esc(g)}</span><span class="mid">${n0(k.g[g])}</span>${delta(k.g[g], pk.g[g])}</div>`).join('')}
-  </div>
+  <div class="card ciro"><div><span class="lbl">Toplam ciro</span><span class="mid">${tl(k.ciro)}</span></div>${delta(k.ciro, pk.ciro, tl)}</div>
   <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
+  ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(g => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(k.g[g])}${delta(k.g[g], pk.g[g])}</span></li>`).join('')}</ul></section>` : ''}
   ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
   <section class="sec"><h2>Kanallar</h2>
    ${data.rows ? `<ul class="list"><li style="display:block;min-height:0;padding:16px 16px 10px">${stack(data.chT)}</li>${CH.filter(([c]) => data.chT[c]).map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])} <span style="color:var(--ink2);font-weight:500;font-size:14px">${pct(data.chT[c] / sum)}</span></span></li>`).join('')}</ul>` : NOSALE}
