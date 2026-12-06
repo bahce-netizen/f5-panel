@@ -21,13 +21,33 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left))}
+.hrow{display:flex;align-items:center;gap:8px;max-width:1100px;margin:0 auto}
+.hrow.ctl{margin-top:8px}
 .brand{font-weight:750;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
-.meta{flex:1;font-size:13px;color:var(--mute);line-height:1.3;overflow:hidden}
-.meta b,.meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta b{color:var(--ink);font-weight:600}
+.sel{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--paper)}
+.seg button{min-height:38px;border:0;border-radius:7px;background:transparent;font-size:15px;font-weight:600;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.btn.ar{width:44px;padding:0;font-size:22px;line-height:1}
+.btn:disabled{opacity:.4}
+.plabel{flex:1;text-align:center;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--mute);margin:6px auto 0;max-width:1100px;min-height:18px}
+body.out header .ctl,body.out header .sel,body.out header #reload,body.out nav,body.out .meta{display:none}
+.dl{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:4px;white-space:nowrap}
+.dl.up{color:var(--c-mg)}.dl.down{color:var(--acc)}
+.rows .v .dl{display:inline;margin-left:6px}
+.linkbtn{all:unset;color:var(--ink);text-decoration:underline;cursor:pointer;padding:6px 0}
+.login{max-width:420px;display:grid;gap:14px;margin-top:8px}
+.login label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.login input:not([type=checkbox]){min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.login .chk{display:flex;align-items:center;gap:10px;font-weight:500}
+.login .chk input{width:22px;height:22px}
+.login .btn{min-height:50px}
+#lerr{color:var(--acc);min-height:20px}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn:active{transform:translateY(1px)}
@@ -58,7 +78,7 @@ h2{font-size:15px;margin:28px 0 10px;color:var(--mute);font-weight:600}
 .rows .sub{grid-column:1/-1;font-size:13px;color:var(--mute)}
 .bar{grid-column:1/-1;height:6px;background:var(--paper);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ink)}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:sticky;top:61px;z-index:4;background:var(--bg);padding:8px 0}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0}
 input[type=search],select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chip{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;cursor:pointer;white-space:nowrap}
@@ -108,11 +128,20 @@ nav a[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 </head>
 <body>
 <header>
- <div class="brand">F5 Panel</div>
- <div class="meta" id="meta">Veri yok</div>
- <button class="btn" id="reload" type="button">Yenile</button>
- <button class="btn pri" id="pick" type="button">Dosya</button>
- <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+ <div class="hrow">
+  <div class="brand">F5 Panel</div>
+  <select id="branch" class="sel" aria-label="Şube"><option value="">Tüm şubeler</option></select>
+  <button class="btn" id="reload" type="button">Yenile</button>
+ </div>
+ <div class="hrow ctl">
+  <div class="seg" id="seg" role="group" aria-label="Dönem"></div>
+ </div>
+ <div class="hrow ctl" id="pnav" hidden>
+  <button class="btn ar" id="pprev" type="button" aria-label="Önceki dönem">‹</button>
+  <span id="plabel" class="plabel"></span>
+  <button class="btn ar" id="pnext" type="button" aria-label="Sonraki dönem">›</button>
+ </div>
+ <div class="meta" id="meta" aria-live="polite"></div>
 </header>
 <main id="view">
  <div class="empty"><b>Yükleniyor…</b></div>
@@ -121,7 +150,6 @@ nav a[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 <nav aria-label="Bölümler">
  <a href="#ozet">Özet</a><a href="#urunler">Ürünler</a><a href="#kanallar">Kanallar</a><a href="#gruplar">Gruplar</a><a href="#eslesmeyen">Eşleşmeyen</a>
 </nav>
-<script src="vendor/xlsx.mini.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
