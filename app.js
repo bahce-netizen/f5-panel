@@ -88,7 +88,7 @@ function range(p, off) {
 }
 
 // ---------- statistics (same logic as the ÜRÜN ÇIKIŞ RAPORU sheet) ----------
-let MAP = new Map();
+let MAP = new Map(), COST = {}; // COST: report product name -> estimated unit cost (costs.json)
 function compute(items) {
   const by = new Map(), chT = {}, chC = {};
   let ciro = 0;
@@ -105,25 +105,26 @@ function compute(items) {
     ciro += tut;
   }
   const prods = new Map(), un = [];
-  let burger = 0, drink = 0;
+  let burger = 0, drink = 0, cost = 0;
   for (const [k, a] of by) {
     const m = MAP.get(k);
     if (!m) { un.push(a); continue; }
     burger += a.tot * m[3]; drink += a.tot * m[4];
+    const c = a.tot * (COST[m[1]] || 0); cost += c;
     const pk = m[2] + '|' + key(m[1]);
     let p = prods.get(pk);
-    if (!p) prods.set(pk, p = { name: m[1], group: m[2], paid: 0, menu: 0, tot: 0, ciro: 0, ch: {}, raw: [] });
-    p.paid += a.paid; p.menu += a.menu; p.tot += a.tot; p.ciro += a.ciro; p.raw.push(a.name);
+    if (!p) prods.set(pk, p = { name: m[1], group: m[2], paid: 0, menu: 0, tot: 0, ciro: 0, cost: 0, ch: {}, raw: [] });
+    p.paid += a.paid; p.menu += a.menu; p.tot += a.tot; p.ciro += a.ciro; p.cost += c; p.raw.push(a.name);
     for (const c in a.ch) p.ch[c] = (p.ch[c] || 0) + a.ch[c];
   }
-  const groups = GROUPS.map(g => ({ name: g, paid: 0, menu: 0, tot: 0, ciro: 0, n: 0 }));
+  const groups = GROUPS.map(g => ({ name: g, paid: 0, menu: 0, tot: 0, ciro: 0, cost: 0, n: 0 }));
   const gi = Object.fromEntries(GROUPS.map((g, i) => [g, groups[i]]));
-  for (const p of prods.values()) { const g = gi[p.group]; g.paid += p.paid; g.menu += p.menu; g.tot += p.tot; g.ciro += p.ciro; g.n++; }
+  for (const p of prods.values()) { const g = gi[p.group]; g.paid += p.paid; g.menu += p.menu; g.tot += p.tot; g.ciro += p.ciro; g.cost += p.cost; g.n++; }
   for (const p of prods.values()) p.share = gi[p.group].tot ? p.tot / gi[p.group].tot : 0;
   un.sort((a, b) => b.tot - a.tot);
   return {
     rows: items.length,
-    kpi: { burger, drink, ciro, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
+    kpi: { burger, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
     groups: groups.filter(g => g.n), prods: [...prods.values()], un, chT, chC
   };
 }
@@ -262,6 +263,7 @@ function vOzet() {
     <div class="card"><span class="lbl">İçecek çıkışı</span><span class="big">${n0(k.drink)}</span>${delta(k.drink, pk.drink)}</div>
   </div>
   <div class="card ciro"><div><span class="lbl">Net ciro</span><span class="mid">${tl(k.ciro)}</span>${k.brut != null ? `<span class="lbl" style="font-size:13px">İndirim öncesi ${tl(k.brut)} · KDV dahil</span>` : ''}</div>${delta(k.ciro, pk.ciro, tl)}</div>
+  ${k.cost != null ? `<div class="card ciro"><div><span class="lbl">Brüt kâr · marj ${pct(k.ciro ? (k.ciro - k.cost) / k.ciro : 0)}</span><span class="mid">${tl(k.ciro - k.cost)}</span><span class="lbl" style="font-size:13px">Tahmini maliyet ${tl(k.cost)}</span></div>${delta(k.ciro - k.cost, pk.ciro - (pk.cost || 0), tl)}</div>` : ''}
   <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
   ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(g => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(k.g[g])}${delta(k.g[g], pk.g[g])}</span></li>`).join('')}</ul></section>` : ''}
   ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
@@ -282,6 +284,7 @@ function prodHtml(p) {
    <button type="button" aria-expanded="${open}"><span class="nm">${esc(p.name)}</span><span class="v">${n0(p.tot)}</span>
    <span class="sub">${n0(p.paid)} ücretli · ${n0(p.menu)} menü içi · ${tl(p.ciro)}</span><span class="pay">${pct(p.share)}</span></button>
    <div class="det">${stack(p.ch)}<dl>${CH.filter(([c]) => p.ch[c]).map(([c, n]) => `<div><dt><span class="dot" style="background:${chColor(c)};width:8px;height:8px;border-radius:50%;display:inline-block"></span>${n}</dt><dd>${n0(p.ch[c])}</dd></div>`).join('')}</dl>
+   ${p.cost ? `<div class="raw">Tahmini maliyet ${tl(p.cost)} (adet başı ${tl(p.cost / p.tot)})</div>` : ''}
    ${p.raw.length > 1 || p.raw[0] !== p.name ? `<div class="raw">Adisyo adları: ${p.raw.map(esc).join(' · ')}</div>` : ''}</div></li>`;
 }
 function plist() {
@@ -355,7 +358,7 @@ function vGruplar() {
   const pg = Object.fromEntries(prev.groups.map(g => [g.name, g.tot]));
   return `<ul class="list">${[...data.groups].sort((a, b) => b.tot - a.tot).map(g => `<li><span class="nm">${esc(g.name)}</span><span class="v">${n0(g.tot)}</span>
    <div class="meter"><i style="width:${g.tot / max * 100}%"></i></div>
-   <span class="sub" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><span>${n0(g.paid)} ücretli · ${n0(g.menu)} menü içi · ${tl(g.ciro)} (${pct(g.ciro / sum)})</span>${delta(g.tot, pg[g.name] || 0)}</span></li>`).join('')}</ul>
+   <span class="sub" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><span>${n0(g.paid)} ücretli · ${n0(g.menu)} menü içi · ${tl(g.ciro)} (${pct(g.ciro / sum)})${g.cost ? '<br>Tahmini maliyet ' + tl(g.cost) : ''}</span>${delta(g.tot, pg[g.name] || 0)}</span></li>`).join('')}</ul>
   <p class="cap">Çubuk toplam çıkış adedini gösterir; değişim ${esc(range(st.period, st.off).cmp)}.</p>`;
 }
 function vUn() {
@@ -368,6 +371,7 @@ function vUn() {
 (async () => {
   $('seg').innerHTML = PERIODS.map(([p, n]) => `<button type="button" data-p="${p}">${n}</button>`).join('');
   try { MAP = new Map((await fetch('mapping.json').then(r => r.json())).map(m => [key(m[0]), m])); } catch (e) { toast('Eşleştirme tablosu yüklenemedi.'); }
+  try { COST = await fetch('costs.json').then(r => r.json()); } catch (e) { toast('Maliyet tablosu yüklenemedi.'); }
   auth = (await get('auth')) || null;
   st.rid = (await get('prefs'))?.rid || '';
   st.branches = (await get('branches')) || [];
