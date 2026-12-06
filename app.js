@@ -1,7 +1,7 @@
 {
 const API = 'https://hqapi.adisyo.com/api/';
 const CH = [['ty', 'Trendyol'], ['ys', 'Yemeksepeti'], ['gt', 'Getir'], ['mg', 'Migros'], ['ub', 'Uber Eats ortak'], ['dg', 'Diğer']];
-const CHMAP = { 'trendyol by uber eats': 'ty', 'deliveryhero': 'ys', 'getir by uber eats': 'gt', 'getir yemek': 'gt', 'migros yemek': 'mg', 'uber eats (trendyol + getir)': 'ub' };
+const CHMAP = { 'trendyol by uber eats': 'ty', 'deliveryhero': 'ys', 'yemeksepeti (dh)': 'ys', 'getir by uber eats': 'gt', 'getir yemek': 'gt', 'migros yemek': 'mg', 'uber eats (trendyol + getir)': 'ub' };
 const GROUPS = ['Burger', 'Burger Menü', 'Promosyonlu Menü', 'Pizza', 'Pizza Menü', 'Sandviç', 'Dürüm', 'Cajun Sepeti & Full Menü', 'Salata', 'Yan Ürün', 'Sos', 'Tatlı', 'İçecek', 'Seçim / Ekstra', 'Diğer'];
 const KPI_GROUPS = ['Pizza', 'Sandviç', 'Dürüm', 'Salata', 'Cajun Sepeti & Full Menü', 'Promosyonlu Menü', 'Sos'];
 const PERIODS = [['anlik', 'Anlık'], ['gunluk', 'Gün'], ['haftalik', 'Hafta'], ['aylik', 'Ay']];
@@ -56,6 +56,15 @@ async function salesItems(start, end, rid) {
   const res = await api('reporting/productbasedsales', { endDate: end.toISOString(), startDate: start.toISOString(), orderTypes: '', paymentTypes: '', externalApps: '', restaurantIds: rid || '', sortingColumn: '', sortingType: '', currentPage: '0', pageSize: '100000', selectedReport: '0', salesChannelIds: '' });
   return res?.data?.items || [];
 }
+// Net ciro = what the orders were actually sold for after discounts (Adisyo "Satış Özeti" Toplam Satış Tutarı).
+async function settlement(start, end, rid) {
+  const d = (await api('reporting/settlementreport', { startDate: start.toISOString(), endDate: end.toISOString(), paymentTypes: '', orderTypes: '', externalApps: '', restaurantIds: rid || '', salesChannelIds: '' }))?.data || {};
+  const ch = {};
+  for (const o of d.orderTypeBasedReport || []) { const c = CHMAP[key(o.name)] || 'dg'; ch[c] = (ch[c] || 0) + (+o.salesAmount || 0); }
+  const s = d.summary || {};
+  return { net: +s.salesAmount || 0, gross: +s.grossAmount || 0, ch };
+}
+function withNet(c, s) { c.kpi.brut = s.gross; c.kpi.ciro = s.net; c.chC = s.ch; return c; }
 
 // ---------- periods (business day starts 07:00) ----------
 function bizStart(d) { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7); if (d < s) s.setDate(s.getDate() - 1); return s; }
@@ -130,9 +139,10 @@ async function load(quiet) {
   busy = true; err = ''; $('reload').classList.add('spin');
   const rg = range(st.period, st.off), ck = cacheKey();
   try {
-    const [cur, old] = await Promise.all([salesItems(rg.start, rg.end, st.rid), salesItems(rg.prev[0], rg.prev[1], st.rid)]);
+    const [cur, old, sCur, sOld] = await Promise.all([salesItems(rg.start, rg.end, st.rid), salesItems(rg.prev[0], rg.prev[1], st.rid),
+      settlement(rg.start, rg.end, st.rid), settlement(rg.prev[0], rg.prev[1], st.rid)]);
     if (ck !== cacheKey()) return;
-    data = compute(cur); prev = compute(old); fetchedAt = Date.now();
+    data = withNet(compute(cur), sCur); prev = withNet(compute(old), sOld); fetchedAt = Date.now();
     put('cache', { ck, data, prev, fetchedAt });
   } catch (e) {
     if (e instanceof AuthError) { auth.token = null; put('auth', auth); }
@@ -251,7 +261,7 @@ function vOzet() {
     <div class="card"><span class="lbl">Burger çıkışı</span><span class="big">${n0(k.burger)}</span>${delta(k.burger, pk.burger)}</div>
     <div class="card"><span class="lbl">İçecek çıkışı</span><span class="big">${n0(k.drink)}</span>${delta(k.drink, pk.drink)}</div>
   </div>
-  <div class="card ciro"><div><span class="lbl">Toplam ciro</span><span class="mid">${tl(k.ciro)}</span></div>${delta(k.ciro, pk.ciro, tl)}</div>
+  <div class="card ciro"><div><span class="lbl">Net ciro</span><span class="mid">${tl(k.ciro)}</span>${k.brut != null ? `<span class="lbl" style="font-size:13px">İndirim öncesi ${tl(k.brut)} · KDV dahil</span>` : ''}</div>${delta(k.ciro, pk.ciro, tl)}</div>
   <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
   ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(g => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(k.g[g])}${delta(k.g[g], pk.g[g])}</span></li>`).join('')}</ul></section>` : ''}
   ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
