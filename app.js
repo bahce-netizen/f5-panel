@@ -96,6 +96,8 @@ function range(p, off) {
 
 // ---------- statistics (same logic as the ÜRÜN ÇIKIŞ RAPORU sheet) ----------
 let MAP = new Map(), COST = {}; // COST: report product name -> estimated unit cost (costs.json)
+// 0 ₺ rows of these groups are menu contents: their cost is already on the menu row
+const MENU_PART = new Set(['Burger', 'Pizza', 'İçecek']);
 function compute(items) {
   const by = new Map(), chT = {}, chC = {}, chK = {};
   let ciro = 0;
@@ -109,7 +111,7 @@ function compute(items) {
     if (price > 0) a.paid += adet; else if (price === 0) a.menu += adet;
     a.tot += adet; a.ciro += tut; a.ch[ch] = (a.ch[ch] || 0) + adet;
     chT[ch] = (chT[ch] || 0) + adet; chC[ch] = (chC[ch] || 0) + tut;
-    const m = MAP.get(k); if (m) chK[ch] = (chK[ch] || 0) + adet * (COST[m[1]] || 0);
+    const m = MAP.get(k); if (m && !(price === 0 && MENU_PART.has(m[2]))) chK[ch] = (chK[ch] || 0) + adet * (COST[m[1]] || 0);
     ciro += tut;
   }
   const prods = new Map(), un = [];
@@ -118,11 +120,12 @@ function compute(items) {
     const m = MAP.get(k);
     if (!m) { un.push(a); continue; }
     burger += a.tot * m[3]; drink += a.tot * m[4];
-    const c = a.tot * (COST[m[1]] || 0); cost += c;
+    const cq = MENU_PART.has(m[2]) ? a.tot - a.menu : a.tot;
+    const c = cq * (COST[m[1]] || 0); cost += c;
     const pk = m[2] + '|' + key(m[1]);
     let p = prods.get(pk);
-    if (!p) prods.set(pk, p = { name: m[1], group: m[2], paid: 0, menu: 0, tot: 0, ciro: 0, cost: 0, ch: {}, raw: [] });
-    p.paid += a.paid; p.menu += a.menu; p.tot += a.tot; p.ciro += a.ciro; p.cost += c; p.raw.push(a.name);
+    if (!p) prods.set(pk, p = { name: m[1], group: m[2], paid: 0, menu: 0, tot: 0, ciro: 0, cost: 0, cq: 0, ch: {}, raw: [] });
+    p.paid += a.paid; p.menu += a.menu; p.tot += a.tot; p.ciro += a.ciro; p.cost += c; p.cq += cq; p.raw.push(a.name);
     for (const c in a.ch) p.ch[c] = (p.ch[c] || 0) + a.ch[c];
   }
   const groups = GROUPS.map(g => ({ name: g, paid: 0, menu: 0, tot: 0, ciro: 0, cost: 0, n: 0 }));
@@ -293,7 +296,7 @@ function prodHtml(p) {
    <button type="button" aria-expanded="${open}"><span class="nm">${esc(p.name)}</span><span class="v">${n0(p.tot)}</span>
    <span class="sub">${n0(p.paid)} ücretli · ${n0(p.menu)} menü içi · ${tl(p.ciro)}</span><span class="pay">${pct(p.share)}</span></button>
    <div class="det">${stack(p.ch)}<dl>${CH.filter(([c]) => p.ch[c]).map(([c, n]) => `<div><dt><span class="dot" style="background:${chColor(c)};width:8px;height:8px;border-radius:50%;display:inline-block"></span>${n}</dt><dd>${n0(p.ch[c])}</dd></div>`).join('')}</dl>
-   ${p.cost ? `<div class="raw">Tahmini maliyet ${tl(p.cost)} (adet başı ${tl(p.cost / p.tot)})</div>` : ''}
+   ${p.cost ? `<div class="raw">Tahmini maliyet ${tl(p.cost)} (adet başı ${tl(p.cost / p.cq)})</div>` : ''}
    ${p.raw.length > 1 || p.raw[0] !== p.name ? `<div class="raw">Adisyo adları: ${p.raw.map(esc).join(' · ')}</div>` : ''}</div></li>`;
 }
 function plist() {
