@@ -3,7 +3,7 @@ const API = 'https://hqapi.adisyo.com/api/';
 const CH = [['ty', 'Trendyol'], ['ys', 'Yemeksepeti'], ['gt', 'Getir'], ['mg', 'Migros'], ['ub', 'Uber Eats ortak'], ['dg', 'Diğer']];
 const CHMAP = { 'trendyol by uber eats': 'ty', 'deliveryhero': 'ys', 'yemeksepeti (dh)': 'ys', 'getir by uber eats': 'gt', 'getir yemek': 'gt', 'migros yemek': 'mg', 'uber eats (trendyol + getir)': 'ub' };
 const GROUPS = ['Burger', 'Burger Menü', 'Promosyonlu Menü', 'Pizza', 'Pizza Menü', 'Sandviç', 'Dürüm', 'Cajun Sepeti & Full Menü', 'Salata', 'Yan Ürün', 'Sos', 'Tatlı', 'İçecek', 'Seçim / Ekstra', 'Diğer'];
-const KPI_GROUPS = ['Pizza', 'Sandviç', 'Dürüm', 'Salata', 'Cajun Sepeti & Full Menü', 'Promosyonlu Menü', 'Sos'];
+const KPI_GROUPS = ['Pizza', 'Promosyonlu Menü', 'Cajun Sepeti & Full Menü', 'Salata', 'Dürüm', 'Sos', 'Sandviç'];
 const PERIODS = [['anlik', 'Anlık'], ['gunluk', 'Gün'], ['haftalik', 'Hafta'], ['aylik', 'Ay']];
 const TITLES = { ozet: 'Özet', urunler: 'Ürünler', kanallar: 'Kanallar', gruplar: 'Gruplar', eslesmeyen: 'Eşleşmeyenler' };
 const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
