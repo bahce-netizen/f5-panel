@@ -266,7 +266,9 @@ const NOSALE = empty('Bu dönemde satış yok', 'Başka bir dönem veya şube se
 
 function vOzet() {
   const k = data.kpi, pk = prev.kpi, rg = range(st.period, st.off);
-  const tiles = [['İçecek', k.drink, pk.drink], ...KPI_GROUPS.map(g => [g, k.g[g], pk.g[g]])].filter(([, a, b]) => a || b);
+  const rows = KPI_GROUPS.map(g => [g, k.g[g], pk.g[g]]);
+  rows.splice(KPI_GROUPS.indexOf('Dürüm') + 1, 0, ['İçecek', k.drink, pk.drink]);
+  const tiles = rows.filter(([, a, b]) => a || b);
   const top = [...data.prods].sort((a, b) => b.tot - a.tot).slice(0, 6), max = top[0]?.tot || 1;
   const sum = chSum(data.chT) || 1;
   return `<div class="hero">
