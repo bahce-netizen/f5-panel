@@ -3,7 +3,7 @@ const API = 'https://hqapi.adisyo.com/api/';
 const CH = [['ty', 'Trendyol'], ['ys', 'Yemeksepeti'], ['gt', 'Getir'], ['mg', 'Migros'], ['ub', 'Uber Eats ortak'], ['dg', 'Diğer']];
 const CHMAP = { 'trendyol by uber eats': 'ty', 'deliveryhero': 'ys', 'yemeksepeti (dh)': 'ys', 'getir by uber eats': 'gt', 'getir yemek': 'gt', 'migros yemek': 'mg', 'uber eats (trendyol + getir)': 'ub' };
 const GROUPS = ['Burger', 'Burger Menü', 'Promosyonlu Menü', 'Pizza', 'Pizza Menü', 'Sandviç', 'Dürüm', 'Cajun Sepeti & Full Menü', 'Salata', 'Yan Ürün', 'Sos', 'Tatlı', 'İçecek', 'Seçim / Ekstra', 'Diğer'];
-const KPI_GROUPS = ['Pizza', 'Promosyonlu Menü', 'Cajun Sepeti & Full Menü', 'Salata', 'Dürüm', 'Sos', 'Sandviç'];
+const KPI_GROUPS = ['Promosyonlu Menü', 'Cajun Sepeti & Full Menü', 'Salata', 'Dürüm', 'Sos', 'Sandviç'];
 const PERIODS = [['anlik', 'Anlık'], ['gunluk', 'Gün'], ['haftalik', 'Hafta'], ['aylik', 'Ay']];
 const TITLES = { ozet: 'Özet', urunler: 'Ürünler', kanallar: 'Kanallar', gruplar: 'Gruplar', eslesmeyen: 'Eşleşmeyenler' };
 const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -135,7 +135,7 @@ function compute(items) {
   un.sort((a, b) => b.tot - a.tot);
   return {
     rows: items.length,
-    kpi: { burger, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
+    kpi: { burger, pizza: gi['Pizza'].tot, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
     groups: groups.filter(g => g.n), prods: [...prods.values()], un, chT, chC, chK
   };
 }
@@ -266,18 +266,18 @@ const NOSALE = empty('Bu dönemde satış yok', 'Başka bir dönem veya şube se
 
 function vOzet() {
   const k = data.kpi, pk = prev.kpi, rg = range(st.period, st.off);
-  const tiles = KPI_GROUPS.filter(g => k.g[g] || pk.g[g]);
+  const tiles = [['İçecek', k.drink, pk.drink], ...KPI_GROUPS.map(g => [g, k.g[g], pk.g[g]])].filter(([, a, b]) => a || b);
   const top = [...data.prods].sort((a, b) => b.tot - a.tot).slice(0, 6), max = top[0]?.tot || 1;
   const sum = chSum(data.chT) || 1;
   return `<div class="hero">
     <div class="card"><span class="lbl">Burger çıkışı</span><span class="big">${n0(k.burger)}</span>${delta(k.burger, pk.burger)}</div>
-    <div class="card"><span class="lbl">İçecek çıkışı</span><span class="big">${n0(k.drink)}</span>${delta(k.drink, pk.drink)}</div>
+    <div class="card"><span class="lbl">Pizza çıkışı</span><span class="big">${n0(k.pizza)}</span>${delta(k.pizza, pk.pizza)}</div>
   </div>
   <div class="card ciro"><div><span class="lbl">Net ciro</span><span class="mid">${tl(k.ciro)}</span>${k.brut != null ? `<span class="lbl" style="font-size:13px">İndirim öncesi ${tl(k.brut)} · KDV dahil</span>` : ''}</div>${delta(k.ciro, pk.ciro, tl)}</div>
   ${k.cost != null ? `<div class="card ciro"><div><span class="lbl">Brüt kâr · marj ${pct(k.ciro ? (k.ciro - k.cost) / k.ciro : 0)}</span><span class="mid">${tl(k.ciro - k.cost)}</span><span class="lbl" style="font-size:13px">Tahmini maliyet ${tl(k.cost)}</span></div>${delta(k.ciro - k.cost, pk.ciro - (pk.cost || 0), tl)}</div>` : ''}
   ${k.fee != null && k.cost != null ? `<div class="card ciro"><div><span class="lbl">Ele geçen · marj ${pct(k.ciro ? (k.ciro - k.fee - k.cost) / k.ciro : 0)}</span><span class="mid">${tl(k.ciro - k.fee - k.cost)}</span><span class="lbl" style="font-size:13px">Platform kesintisi ${tl(k.fee)} (YS kurye dahil)</span></div>${delta(k.ciro - k.fee - k.cost, pk.ciro - (pk.fee || 0) - (pk.cost || 0), tl)}</div>` : ''}
   <p class="cap">Değişimler ${esc(rg.cmp)}.</p>
-  ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(g => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(k.g[g])}${delta(k.g[g], pk.g[g])}</span></li>`).join('')}</ul></section>` : ''}
+  ${tiles.length ? `<section class="sec"><h2>Ürün grupları</h2><ul class="list">${tiles.map(([g, a, b]) => `<li><span class="nm">${esc(g)}</span><span class="v kv">${n0(a)}${delta(a, b)}</span></li>`).join('')}</ul></section>` : ''}
   ${k.un ? `<ul class="list" style="margin-top:12px"><li><a href="#eslesmeyen" style="all:unset;display:contents;cursor:pointer"><span class="nm">Eşleşmeyen ürünler</span><span class="v" style="color:var(--acc)">${n0(k.un)} adet ›</span></a></li></ul>` : ''}
   <section class="sec"><h2>Kanallar</h2>
    ${data.rows ? `<ul class="list"><li style="display:block;min-height:0;padding:16px 16px 10px">${stack(data.chT)}</li>${CH.filter(([c]) => data.chT[c]).map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])} <span style="color:var(--ink2);font-weight:500;font-size:14px">${pct(data.chT[c] / sum)}</span></span></li>`).join('')}</ul>` : NOSALE}
