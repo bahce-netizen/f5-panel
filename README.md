@@ -1,4 +1,4 @@
-# F5 Panel
+﻿# F5 Panel
 
 Adisyo Patron'dan ürün satışlarını canlı çeken telefon uygulaması (PWA). Excel gerekmez; uygulama telefondan doğrudan Adisyo'ya bağlanır. Bilgisayarın açık olması gerekmez.
 
@@ -28,7 +28,7 @@ Adres: **https://bahce-netizen.github.io/f5-panel/** (GitHub Pages, depo: github
 
 - Veri: Adisyo Patron `reporting/productbasedsales` (Patron'daki Ürün Satış Raporu ile aynı kaynak; Excel İndir'deki sütunların aynısı).
 - Ürünler, Adisyo ürün adı ile eşleştirme tablosunun "Adisyo Ürün Adı" sütunu eşleştirilerek bulunur (büyük/küçük harf ve boşluk fark etmez).
-- Burger çıkışı = Σ(toplam adet × Burger Çarpanı), İçecek çıkışı = Σ(toplam adet × İçecek Çarpanı).
+- Burger çıkışı = Σ(toplam adet × Burger Çarpanı), Pizza çıkışı = Pizza grubunun toplam adedi (menü içi 0 TL pizzalar dahil), İçecek çıkışı = Σ(toplam adet × İçecek Çarpanı); içecek Özet'teki Ürün grupları listesinde gösterilir.
 - Ücretli satış = birim fiyatı > 0, menü içi = birim fiyatı 0, toplam çıkış = hepsi. Ciro = satış tutarı toplamı.
 - Kanallar: Trendyol by Uber Eats, DeliveryHero (Yemeksepeti), Getir by Uber Eats + Getir Yemek (Getir), Migros Yemek, Uber Eats (Trendyol + Getir) ortak; Paket, Gel Al ve diğerleri Diğer.
 - Eşleşmeyen sekmesindeki ürün adları tabloya eklenmezse burger/içecek çıkışına sayılmaz.
