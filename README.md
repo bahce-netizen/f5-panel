@@ -33,6 +33,14 @@ Adres: **https://bahce-netizen.github.io/f5-panel/** (GitHub Pages, depo: github
 - Kanallar: Trendyol by Uber Eats, DeliveryHero (Yemeksepeti), Getir by Uber Eats + Getir Yemek (Getir), Migros Yemek, Uber Eats (Trendyol + Getir) ortak; Paket, Gel Al ve diğerleri Diğer.
 - Eşleşmeyen sekmesindeki ürün adları tabloya eklenmezse burger/içecek çıkışına sayılmaz.
 
+## Gider
+
+Alt menüdeki **Gider** (`gider.html`): e-Portal gelen e-faturaları ve elle girilen faturasız giderler (kira, maaş vb.), aylık kategori özeti ve önceki ayla karşılaştırma.
+
+- Fatura verisi depoya konmaz; yalnızca cihazın tarayıcısında (localStorage) durur, cihazlar arasında eşitlenmez. Taşımak için Veri → Yedek al / Dosya yükle.
+- Faturalar bilgisayarda e-Portal Gelen E-Faturalar sayfasında "e-Fatura indir" yer imiyle JSON olarak indirilir (yer imi Gider > Veri'de). Yer imi yalnızca listeyi okur.
+- Tutarlar KDV hariç, iadeler eksi. Platform komisyonu ve "Gider değil" işaretliler işletme giderine sayılmaz. Bütün faturalar "Ortak" şubededir.
+
 ## Eşleştirme tablosunu güncelleme
 
 Excel'deki EŞLEŞTİRME sayfası güncellenince `mapping.json` yeniden üretilip `yayinla.ps1` ile yüklenir; telefondaki uygulama bir sonraki açılışta yeni tabloyu alır.
