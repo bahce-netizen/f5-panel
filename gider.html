@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gider · F5 Panel</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* F5 Panel ile aynı görünüm: koyu zemin, gruplu kartlar, Inter. */
+@font-face{font-family:Inter;font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:dark;--bg:#000;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.16);
+--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.55);--acc:#e9c46a;--up:#30d158;--down:#ff453a;--warn:#ff9f0a;
+--r:16px;--pad:max(16px,env(safe-area-inset-left))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.35 Inter,system-ui,-apple-system,sans-serif;font-feature-settings:'tnum' 1;letter-spacing:-.011em;padding-bottom:calc(40px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+.wrap{max-width:720px;margin:0 auto;padding:0 var(--pad)}
+.top{padding-top:calc(10px + env(safe-area-inset-top))}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.back{color:var(--acc);text-decoration:none;font-weight:600;font-size:17px;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.pick select{appearance:none;-webkit-appearance:none;border:0;background:var(--fill2);border-radius:999px;min-height:36px;padding:0 14px;font-size:15px;font-weight:600}
+h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.025em;margin:6px 0 14px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--fill);border-radius:10px;padding:2px;gap:2px}
+.seg button{min-height:34px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:#636366}
+.sec{margin-top:24px}
+.sec>h2{font-size:22px;line-height:28px;font-weight:700;margin:0 0 10px}
+.cap{font-size:13px;color:var(--ink2);margin:8px 4px 0;line-height:1.4}
+.card{background:var(--bg2);border-radius:var(--r);padding:16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.lbl{font-size:13px;font-weight:600;color:var(--ink2)}
+.mid{display:block;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:6px 0 8px;white-space:nowrap}
+.warn{grid-column:1/-1;border:1px solid rgba(255,159,10,.45)}
+.warn .mid{color:var(--warn)}
+.dl{display:inline-flex;align-items:center;font-size:12px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;background:var(--fill2);color:var(--ink2);white-space:nowrap}
+.dl.up{color:var(--down);background:rgba(255,69,58,.14)}
+.dl.down{color:var(--up);background:rgba(48,209,88,.14)}
+.list{list-style:none;margin:0;padding:0;background:var(--bg2);border-radius:var(--r);overflow:hidden}
+.list>li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 16px;min-height:52px}
+.list>li+li::before{content:'';position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.nm{font-size:16px;font-weight:500;overflow-wrap:anywhere}
+.v{font-size:17px;font-weight:600;text-align:right;white-space:nowrap}
+.sub{grid-column:1/-1;font-size:13px;color:var(--ink2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl select,.fld select,.fld input{border:0;background:var(--fill);border-radius:10px;min-height:36px;padding:0 10px;font-size:15px}
+.ctl label{font-size:13px;color:var(--ink2);display:inline-flex;gap:6px;align-items:center}
+.off{opacity:.45}
+.search input{width:100%;min-height:40px;border:0;border-radius:10px;background:var(--fill);padding:0 12px;font-size:17px}
+.search input::placeholder{color:var(--ink2)}
+form.fld{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.fld .w{grid-column:1/-1}
+.primary{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--ink);color:#000;font-size:17px;font-weight:600}
+.linkbtn{border:0;background:none;color:var(--acc);font-weight:600;padding:6px 0;font-size:15px}
+.del{color:var(--down)}
+a.yerimi{display:inline-block;background:var(--acc);color:#000;padding:8px 14px;border-radius:10px;text-decoration:none;font-weight:600}
+ol{margin:8px 0 0;padding-left:20px;line-height:1.6}
+.empty{color:var(--ink2);text-align:center;padding:24px 12px}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--bg3);padding:14px 16px;border-radius:14px;font-size:15px;display:none;max-width:480px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#msg.on{display:block}
+@media(min-width:720px){.kpis{grid-template-columns:repeat(3,1fr)}.warn{grid-column:auto}}
+</style>
+</head>
+<body>
+<header class="top wrap">
+ <div class="bar">
+  <a class="back" href="./#ozet">‹ Panel</a>
+  <label class="pick"><select id="ay" aria-label="Ay"></select></label>
+ </div>
+ <h1>Gider</h1>
+ <div class="seg" id="seg" role="group" aria-label="Bölüm">
+  <button data-s="ozet" aria-pressed="true">Özet</button>
+  <button data-s="faturalar">Fatura</button>
+  <button data-s="tedarikci">Tedarikçi</button>
+  <button data-s="manuel">Elle</button>
+  <button data-s="veri">Veri</button>
+ </div>
+</header>
+<main class="wrap" id="view"></main>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+const KAT = ['Malzeme','İçecek','Ambalaj','Platform komisyonu','Yemek kartı komisyonu','Kurye','Enerji','Araç ve şarj',
+  'Yazılım ve iletişim','Personel','Kira','Demirbaş ve bakım','Reklam ve ilan','Vergi ve muhasebe','Diğer',
+  'Sınıflanmamış','Hariç (gider değil)'];
+const SUBE = ['Ortak','F1 Burger','Full Pizza','777 Burger'];
+const DISI = ['Platform komisyonu','Hariç (gider değil)']; // işletme giderine sayılmaz
+// Tedarikçi adından ilk kategori tahmini; Tedarikçi bölümünden değiştirilebilir.
+const VARSAYILAN = [
+  [/NAZ GIDA|METRO GROSMARKET|YENİ ÇAĞDAŞ|KARDEN|SÖĞÜT YATIRIM|ABALIOĞLU|ÖZ-BAŞKENT|NERGIS|ÖZRİZE|YGFOOD|D MİR|YEŞİL RİZE|HÜR BAHARAT|ETS TOPTAN|MİGROS TİCARET/, 'Malzeme'],
+  [/COCA COLA|MTB MEŞRUBAT/, 'İçecek'],
+  [/AMBALAJ|GÜRCAN KAĞITÇILIK|ÜMİT SERİGRAFİ|TESLA PLASTİK/, 'Ambalaj'],
+  [/TYG TURKEY|YEMEK SEPETİ|DIJITAL PLATFORM GIDA/, 'Platform komisyonu'],
+  [/PLUXEE|MULTINET|EDENRED|SET KURUMSAL|METROPAL/, 'Yemek kartı komisyonu'],
+  [/KURYE/, 'Kurye'],
+  [/ENERJİSA|DOĞALGAZ/, 'Enerji'],
+  [/ZES DİJİTAL|TRUGO|WAT MOBİLİTE|ARAÇ MUAYENE/, 'Araç ve şarj'],
+  [/ADİSYO|TTNET|GNET|WORLDLİNE/, 'Yazılım ve iletişim'],
+  [/ÇELİKAY|İSTANBUL PLASTİK/, 'Demirbaş ve bakım'],
+  [/SAHİBİNDEN/, 'Reklam ve ilan'],
+  [/FANDF/, 'Hariç (gider değil)'],
+];
+
+// Veriler yalnızca bu cihazın tarayıcısında durur; GitHub'a gitmez.
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem('gider.' + k)) ?? d } catch { return d } };
+const kaydet = (k, v) => localStorage.setItem('gider.' + k, JSON.stringify(v));
+let F = ls('faturalar', {}), E = ls('esles', {}), H = ls('haric', {}), M = ls('manuel', []);
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl = v => Math.round(v).toLocaleString('tr-TR') + ' TL';
+const tarihTR = t => t.split('-').reverse().join('.');
+const bugun = new Date();
+const buAy = bugun.getFullYear() + '-' + String(bugun.getMonth() + 1).padStart(2, '0');
+const AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const ayAd = ay => AYLAR[+ay.slice(5) - 1] + ' ' + ay.slice(0, 4);
+const oncekiAy = ay => { const [y, m] = ay.split('-').map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') };
+const opts = (list, sec) => list.map(x => `<option${x === sec ? ' selected' : ''}>${esc(x)}</option>`).join('');
+const isaret = f => f.kdvHaric * (f.tur === 'IADE' ? -1 : 1);
+const $view = document.getElementById('view'), $ay = document.getElementById('ay');
+function mesaj(t) { const m = document.getElementById('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(mesaj.t); mesaj.t = setTimeout(() => m.classList.remove('on'), 3500) }
+
+function eslesme(f) {
+  if (E[f.vkn]) return E[f.vkn];
+  const ad = f.satici.toLocaleUpperCase('tr');
+  const v = VARSAYILAN.find(([re]) => re.test(ad));
+  return { kat: v ? v[1] : 'Sınıflanmamış', sube: 'Ortak' };
+}
+
+// Bir ayın bütün gider kalemleri; kesGun verilirse o günden sonrakiler alınmaz.
+function kalemler(ay, kesGun = 31) {
+  const out = [];
+  for (const f of Object.values(F)) {
+    if (f.iptal || !f.tarih.startsWith(ay) || +f.tarih.slice(8) > kesGun) continue;
+    const e = eslesme(f);
+    out.push({ ad: f.satici, kat: H[f.id] ? 'Hariç (gider değil)' : e.kat, sube: e.sube, tutar: isaret(f) });
+  }
+  for (const m of M) {
+    const bas = m.tarih.slice(0, 7);
+    const var_ = m.aylik ? (ay >= bas && (!m.bitis || ay <= m.bitis)) : bas === ay;
+    if (!var_ || +m.tarih.slice(8) > kesGun) continue;
+    out.push({ ad: m.aciklama, kat: m.kat, sube: m.sube, tutar: +m.tutar });
+  }
+  return out;
+}
+const topla = (list, key) => list.reduce((a, k) => (a[k[key]] = (a[k[key]] || 0) + k.tutar, a), {});
+const sum = list => list.reduce((a, k) => a + k.tutar, 0);
+// Gider artışı kırmızı, azalış yeşil.
+const fark = (a, b) => b ? `<i class="dl ${a > b ? 'up' : 'down'}">${a > b ? '+' : '−'}${Math.abs(Math.round((a - b) / Math.abs(b) * 100))}%</i>` : '';
+
+function aylar() {
+  const s = new Set([buAy]);
+  Object.values(F).forEach(f => s.add(f.tarih.slice(0, 7)));
+  M.forEach(m => s.add(m.tarih.slice(0, 7)));
+  return [...s].sort().reverse();
+}
+
+function satirlar(A, B, key, sira) {
+  const a = topla(A, key), b = topla(B, key);
+  return sira.filter(k => a[k] || b[k]).map(k => `<li><span class="nm">${esc(k)}</span><span class="v">${tl(a[k] || 0)}</span>
+    <span class="sub">önceki ${tl(b[k] || 0)} ${fark(a[k] || 0, b[k] || 0)}</span></li>`).join('');
+}
+
+function ozet() {
+  const ay = $ay.value, kes = ay === buAy ? bugun.getDate() : 31;
+  const A = kalemler(ay, kes), B = kalemler(oncekiAy(ay), kes);
+  const isl = l => l.filter(k => !DISI.includes(k.kat));
+  const plat = l => l.filter(k => k.kat === 'Platform komisyonu');
+  const sinif = A.filter(k => k.kat === 'Sınıflanmamış');
+  const iA = isl(A), iB = isl(B);
+  const subeler = new Set([...iA, ...iB].map(k => k.sube));
+  const tA = Object.entries(topla(iA, 'ad')).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if (!Object.keys(F).length && !M.length) {
+    $view.innerHTML = `<p class="empty">Henüz veri yok.<br><button class="linkbtn" onclick="git('veri')">Veri bölümünden fatura dosyası yükleyin</button></p>`;
+    return;
+  }
+  $view.innerHTML = `
+  <div class="kpis">
+    <div class="card"><span class="lbl">İşletme gideri</span><span class="mid">${tl(sum(iA))}</span><span class="cap" style="margin:0">önceki ${tl(sum(iB))}</span> ${fark(sum(iA), sum(iB))}</div>
+    <div class="card"><span class="lbl">Platform komisyonu</span><span class="mid">${tl(sum(plat(A)))}</span><span class="cap" style="margin:0">önceki ${tl(sum(plat(B)))}</span> ${fark(sum(plat(A)), sum(plat(B)))}</div>
+    ${sinif.length ? `<button class="card warn" style="text-align:left;border-style:solid" onclick="git('tedarikci')"><span class="lbl">Sınıflanmamış · ${sinif.length} kalem</span><span class="mid">${tl(sum(sinif))}</span><span class="cap" style="margin:0">Kategori seçmek için dokunun</span></button>` : ''}
+  </div>
+  <p class="cap">${ay === buAy ? `1–${kes} ${AYLAR[bugun.getMonth()]}, önceki ayın aynı günleriyle. Elektrik, doğalgaz, kurye ve komisyon gibi aylık faturalar geç gelir; ay ortasında eksik görünür.` : 'Tüm ay, önceki ayla.'} KDV hariç, iadeler düşülmüş.</p>
+  <section class="sec"><h2>Kategoriler</h2><ul class="list">${satirlar(iA, iB, 'kat', KAT)}</ul></section>
+  ${subeler.size > 1 ? `<section class="sec"><h2>Şubeler</h2><ul class="list">${satirlar(iA, iB, 'sube', SUBE)}</ul></section>` : ''}
+  <section class="sec"><h2>En büyük 10</h2><ul class="list">${tA.map(([k, v]) => `<li><span class="nm">${esc(k)}</span><span class="v">${tl(v)}</span></li>`).join('')}</ul></section>`;
+}
+
+function faturalar() {
+  const ay = $ay.value, q = (document.getElementById('fara')?.value || '').toLocaleUpperCase('tr');
+  const list = Object.values(F).filter(f => f.tarih.startsWith(ay) && (!q || f.satici.toLocaleUpperCase('tr').includes(q)))
+    .sort((a, b) => b.tarih.localeCompare(a.tarih));
+  const liste = list.map(f => { const e = eslesme(f); return `<li class="${f.iptal || H[f.id] ? 'off' : ''}">
+    <span class="nm">${esc(f.satici)}</span><span class="v">${tl(isaret(f))}</span>
+    <span class="sub">${tarihTR(f.tarih)} · ${esc(f.no)} · ${esc(f.tur)}${f.iptal ? ' · iptal' : ''}</span>
+    <span class="ctl"><select aria-label="Kategori" onchange="esle('${esc(f.vkn)}',this.value)">${opts(KAT, e.kat)}</select>
+    <label><input type="checkbox"${H[f.id] ? ' checked' : ''} onchange="haric('${esc(f.id)}',this.checked)"> Gider değil</label></span></li>` }).join('');
+  if (document.getElementById('fara')) { document.getElementById('flist').innerHTML = liste; return }
+  $view.innerHTML = `<div class="search" style="margin-top:16px"><input id="fara" type="search" placeholder="Tedarikçi ara" oninput="faturalar()"></div>
+  <p class="cap">Kategori tedarikçinin bütün faturalarına uygulanır. "Gider değil" yalnızca o faturayı dışarıda bırakır.</p>
+  <ul class="list" id="flist" style="margin-top:12px">${liste}</ul>${list.length ? '' : '<p class="empty">Bu ay fatura yok.</p>'}`;
+}
+
+function tedarikci() {
+  const T = {};
+  for (const f of Object.values(F)) {
+    if (f.iptal) continue;
+    const t = T[f.vkn] ||= { ad: f.satici, vkn: f.vkn, n: 0, top: 0, ornek: f };
+    t.n++; t.top += isaret(f);
+  }
+  const list = Object.values(T).map(t => ({ ...t, e: eslesme(t.ornek) }))
+    .sort((a, b) => (b.e.kat === 'Sınıflanmamış') - (a.e.kat === 'Sınıflanmamış') || b.top - a.top);
+  $view.innerHTML = `<p class="cap" style="margin-top:16px">Bütün dönem. Sınıflanmamışlar en üstte; seçim bütün faturalarına uygulanır.</p>
+  <ul class="list" style="margin-top:12px">${list.map(t => `<li><span class="nm">${esc(t.ad)}</span><span class="v">${tl(t.top)}</span>
+    <span class="sub">${t.n} fatura · VKN ${esc(t.vkn)}</span>
+    <span class="ctl"><select aria-label="Kategori" onchange="esle('${esc(t.vkn)}',this.value)">${opts(KAT, t.e.kat)}</select></span></li>`).join('')}
+  </ul>${list.length ? '' : '<p class="empty">Henüz fatura yüklenmedi.</p>'}`;
+}
+
+function manuel() {
+  const ay = $ay.value;
+  const list = M.filter(m => m.aylik ? m.tarih.slice(0, 7) <= ay && (!m.bitis || ay <= m.bitis) : m.tarih.startsWith(ay));
+  $view.innerHTML = `<section class="sec"><h2>Faturasız gider ekle</h2><div class="card">
+  <form class="fld" onsubmit="ekle(event)">
+    <label>Tarih<input type="date" name="tarih" required value="${ay === buAy ? bugun.toISOString().slice(0, 10) : ay + '-01'}"></label>
+    <label>Tutar (TL)<input name="tutar" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+    <label class="w">Açıklama<input name="aciklama" required placeholder="ör. Kira, maaş, SGK"></label>
+    <label>Kategori<select name="kat">${opts(KAT.filter(k => !DISI.includes(k) && k !== 'Sınıflanmamış'), 'Personel')}</select></label>
+    <label>Şube<select name="sube">${opts(SUBE, 'Ortak')}</select></label>
+    <label class="w" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="aylik"> Her ay tekrarla</label>
+    <button class="primary w">Ekle</button>
+  </form></div>
+  <p class="cap">Kira, maaş gibi her ay aynı olan giderler için "Her ay tekrarla"yı seçin. Tutar değişince eskisini bitirip yenisini ekleyin.</p></section>
+  <section class="sec"><h2>${ayAd(ay)}</h2><ul class="list">
+    ${list.map(m => `<li><span class="nm">${esc(m.aciklama)}</span><span class="v">${tl(+m.tutar)}</span>
+      <span class="sub">${m.aylik ? 'Her ay ' + (+m.tarih.slice(8)) + '. gün' : tarihTR(m.tarih)} · ${esc(m.kat)} · ${esc(m.sube)}</span>
+      <span class="ctl">${m.aylik ? `<button class="linkbtn" onclick="bitir('${m.id}')">Bu aydan sonra bitir</button>` : ''}<button class="linkbtn del" onclick="sil('${m.id}')">Sil</button></span></li>`).join('')}
+  </ul>${list.length ? '' : '<p class="empty">Bu ay elle girilen gider yok.</p>'}</section>`;
+}
+
+// e-Portal yer imi: Gelen E-Faturalar sayfasında çalışır, listeyi JSON olarak indirir.
+async function eportalIndir() {
+  const m = location.pathname.match(/^(.*\/inbox\/)/);
+  if (location.hostname !== 'eportal.mikrogrup.com' || !m) { alert('Önce e-Portal\'da Gelen E-Faturalar sayfasını açın, sonra bu yer imine tıklayın.'); return }
+  const d = new Date(), v = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  const f = prompt('Hangi tarihten itibaren? (YYYY-AA-GG)', v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-01');
+  if (!f) return;
+  const l = new Date().toISOString(); let all = [], p = 1, tp = 1;
+  do {
+    const q = new URLSearchParams({ FlagStatus: 'All', cancelledStatus: 'All', filterDateType: 'DocumentDate', firstDate: f + 'T00:00:00.000Z', lastDate: l,
+      folder: '', gibNumber: '', invoiceCurrency: 'All', invoiceProfilesFilter: 'TUMU', invoiceTypeCodesFilter: 'TUMU', maxAmount: '', minAmount: '',
+      page: p, readingState: 'All', recordPerPage: 100, sortColumn: '', sortOrder: '', state: 'Hepsi', taxNumber: '', titleMatchType: 'Contains', titleValue: '' });
+    const j = await (await fetch(m[1] + 'GetIncomingInvoiceList?' + q, { headers: { Accept: 'application/json' } })).json();
+    all = all.concat(j.incomingInvoices); tp = j.pagination.totalPage; p++;
+  } while (p <= tp);
+  const out = all.map(o => ({ id: o.Id, no: o.FormattedGibNumber, tarih: o.Header.DocumentDate.slice(0, 10), satici: o.UserTitle, vkn: o.UserTaxIdentification,
+    tur: o.InvoiceTypeCode, kdvHaric: o.SubTotals.TaxExclusiveAmount, kdvDahil: o.SubTotals.TaxInclusiveAmount, odenecek: o.SubTotals.PayableAmount, iptal: !!o.CancelationDate }));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ kaynak: 'e-portal', cekilme: l, faturalar: out })], { type: 'application/json' }));
+  a.download = 'e-fatura-' + f + '_' + l.slice(0, 10) + '.json'; a.click();
+  alert(out.length + ' fatura indirildi. F5 Panel > Gider > Veri > Dosya yükle ile ekleyin.');
+}
+
+function veri() {
+  const n = Object.keys(F).length, ts = Object.values(F).map(f => f.tarih).sort();
+  $view.innerHTML = `<section class="sec"><h2>Dosya yükle</h2><div class="card">
+  <input type="file" accept=".json,application/json" multiple onchange="yukle(this.files)">
+  <p class="cap">e-Portal'dan indirilen fatura dosyası ya da yedek. Aynı fatura iki kez sayılmaz.</p></div>
+  <p class="cap">Kayıtlı: ${n} fatura${n ? ` (${tarihTR(ts[0])} – ${tarihTR(ts.at(-1))})` : ''}, ${M.length} elle girilen gider, ${Object.keys(E).length} tedarikçi seçimi.</p></section>
+  <section class="sec"><h2>e-Portal'dan fatura indirme</h2><div class="card">
+  <ol>
+    <li>Bilgisayarda bu düğmeyi Chrome'un yer imleri çubuğuna sürükleyin (bir kez): <a class="yerimi" id="yerimi" href="#">e-Fatura indir</a></li>
+    <li>e-Portal'da <b>Gelen E-Faturalar</b> sayfasını açıp yer imine tıklayın.</li>
+    <li>Başlangıç tarihini girin; dosya İndirilenler'e iner.</li>
+    <li>Burada <b>Dosya yükle</b> ile seçin.</li>
+  </ol>
+  <p class="cap">Yer imi yalnızca fatura listesini okur; fatura açmaz, okundu işaretlemez, kabul/red yapmaz.</p></div></section>
+  <section class="sec"><h2>Yedek</h2><div class="card"><button class="primary" style="margin:0" onclick="yedekAl()">Yedek al</button>
+  <p class="cap">Gider verileri yalnızca bu cihazda durur, cihazlar arasında eşitlenmez. Telefonda da görmek için yedeği telefonda yükleyin. Ayda bir yedek alın.</p></div></section>`;
+  document.getElementById('yerimi').href = 'javascript:' + encodeURIComponent('(' + eportalIndir.toString() + ')()');
+}
+
+function esle(vkn, kat) {
+  const f = Object.values(F).find(x => x.vkn === vkn);
+  E[vkn] = { ...eslesme(f), kat }; kaydet('esles', E); mesaj(f.satici.slice(0, 40) + ' → ' + kat);
+  if (sekme === 'tedarikci') return; // liste yerinde kalsın
+  ciz();
+}
+function haric(id, v) { if (v) H[id] = 1; else delete H[id]; kaydet('haric', H); ciz() }
+function ekle(ev) {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(ev.target));
+  M.push({ id: Date.now().toString(36), tarih: d.tarih, sube: d.sube, kat: d.kat, aciklama: d.aciklama, tutar: +d.tutar, aylik: !!d.aylik });
+  kaydet('manuel', M); ayDoldur(); ciz(); mesaj('Eklendi');
+}
+function sil(id) { if (!confirm('Bu gider silinsin mi?')) return; M = M.filter(m => m.id !== id); kaydet('manuel', M); ciz() }
+function bitir(id) { const m = M.find(m => m.id === id); m.bitis = $ay.value; kaydet('manuel', M); ciz() }
+async function yukle(files) {
+  let yeni = 0;
+  for (const file of files) {
+    let j; try { j = JSON.parse(await file.text()) } catch { mesaj(file.name + ': okunamadı'); continue }
+    if (j.kaynak === 'e-portal') {
+      for (const f of j.faturalar) { if (!F[f.id]) yeni++; F[f.id] = f }
+    } else if (j.yedek) {
+      if (!confirm('Yedek geri yüklensin mi? Bu cihazdaki gider verileri yedektekiyle değiştirilir.')) continue;
+      ({ F, E, H, M } = j); kaydet('esles', E); kaydet('haric', H); kaydet('manuel', M);
+    } else { mesaj(file.name + ': tanınmayan dosya'); continue }
+  }
+  kaydet('faturalar', F); mesaj(yeni + ' yeni fatura eklendi'); ayDoldur(); ciz();
+}
+function yedekAl() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ yedek: 1, tarih: new Date().toISOString(), F, E, H, M })], { type: 'application/json' }));
+  a.download = 'gider-yedek-' + bugun.toISOString().slice(0, 10) + '.json'; a.click();
+}
+
+function ayDoldur() { const s = $ay.value || buAy; $ay.innerHTML = aylar().map(a => `<option value="${a}"${a === s ? ' selected' : ''}>${ayAd(a)}</option>`).join('') }
+let sekme = 'ozet';
+const ciz = () => ({ ozet, faturalar, tedarikci, manuel, veri })[sekme]();
+function git(s) {
+  sekme = s;
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  $view.innerHTML = ''; ciz(); scrollTo(0, 0);
+}
+document.getElementById('seg').onclick = e => e.target.dataset.s && git(e.target.dataset.s);
+$ay.onchange = () => { $view.innerHTML = ''; ciz() };
+ayDoldur(); ciz();
+</script>
+</body>
+</html>
