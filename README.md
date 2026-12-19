@@ -28,7 +28,7 @@ Adres: **https://bahce-netizen.github.io/f5-panel/** (GitHub Pages, depo: github
 
 - Veri: Adisyo Patron `reporting/productbasedsales` (Patron'daki Ürün Satış Raporu ile aynı kaynak; Excel İndir'deki sütunların aynısı).
 - Ürünler, Adisyo ürün adı ile eşleştirme tablosunun "Adisyo Ürün Adı" sütunu eşleştirilerek bulunur (büyük/küçük harf ve boşluk fark etmez).
-- Burger çıkışı = Σ(toplam adet × Burger Çarpanı); burger Dost menüleri 2, Trio 3, 4x4 / Dört Dörtlük 4 burger sayılır. Pizza çıkışı = Pizza grubunun toplam adedi (menü içi 0 TL pizzalar dahil) + Σ(menü adedi × Pizza Çarpanı); Pizza Çarpanı `mapping.json`'daki 6. sütundur (yoksa 0): Dost (Orta/Büyük) 2, Trio ve 3'lü 3, 4x4 / Dört Dörtlük ve 4'lü 4. İçecek çıkışı = Σ(toplam adet × İçecek Çarpanı); içecek Özet'teki Ürün grupları listesinde gösterilir.
+- Burger çıkışı = Σ(toplam adet × Burger Çarpanı), Pizza çıkışı = Pizza grubunun toplam adedi (menü içi 0 TL pizzalar dahil). Dost / Trio / 4x4 menülerinin burger ve pizzaları Adisyo'dan 0 TL satır olarak gelip zaten sayıldığı için bu menülerin çarpanı 0'dır; çarpan verilirse iki kez sayılır (Kasım verisiyle doğrulandı: F1 BURGER'de 0 TL burger 331 = Dost 120×2 + Trio 17×3 + 4x4 9×4 + Combo 4). İçecek çıkışı = Σ(toplam adet × İçecek Çarpanı); içecek Özet'teki Ürün grupları listesinde gösterilir.
 - Ücretli satış = birim fiyatı > 0, menü içi = birim fiyatı 0, toplam çıkış = hepsi. Ciro = satış tutarı toplamı.
 - Kanallar: Trendyol by Uber Eats, DeliveryHero (Yemeksepeti), Getir by Uber Eats + Getir Yemek (Getir), Migros Yemek, Uber Eats (Trendyol + Getir) ortak; Paket, Gel Al ve diğerleri Diğer.
 - Eşleşmeyen sekmesindeki ürün adları tabloya eklenmezse burger/içecek çıkışına sayılmaz.
