@@ -115,11 +115,11 @@ function compute(items) {
     ciro += tut;
   }
   const prods = new Map(), un = [];
-  let burger = 0, drink = 0, cost = 0;
+  let burger = 0, drink = 0, cost = 0, menuPizza = 0;
   for (const [k, a] of by) {
     const m = MAP.get(k);
     if (!m) { un.push(a); continue; }
-    burger += a.tot * m[3]; drink += a.tot * m[4];
+    burger += a.tot * m[3]; drink += a.tot * m[4]; menuPizza += a.tot * (m[5] || 0);
     const cq = MENU_PART.has(m[2]) ? a.tot - a.menu : a.tot;
     const c = cq * (COST[m[1]] || 0); cost += c;
     const pk = m[2] + '|' + key(m[1]);
@@ -135,7 +135,7 @@ function compute(items) {
   un.sort((a, b) => b.tot - a.tot);
   return {
     rows: items.length,
-    kpi: { burger, pizza: gi['Pizza'].tot, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
+    kpi: { burger, pizza: gi['Pizza'].tot + menuPizza, drink, ciro, cost, un: un.reduce((s, a) => s + a.tot, 0), g: Object.fromEntries(KPI_GROUPS.map(g => [g, gi[g].tot])) },
     groups: groups.filter(g => g.n), prods: [...prods.values()], un, chT, chC, chK
   };
 }
