@@ -37,7 +37,7 @@ Adres: **https://bahce-netizen.github.io/f5-panel/** (GitHub Pages, depo: github
 
 Alt menüdeki **Gider** (`gider.html`): e-Portal gelen e-faturaları ve elle girilen faturasız giderler (kira, maaş vb.), aylık kategori özeti ve önceki ayla karşılaştırma.
 
-- Fatura verisi depoya konmaz; yalnızca cihazın tarayıcısında (localStorage) durur, cihazlar arasında eşitlenmez. Taşımak için Veri → Yedek al / Dosya yükle.
+- Fatura verisi GitHub'a konmaz; cihazın tarayıcısında (localStorage) durur. Veri → Otomatik eşitleme'ye bağlantı kodu girilirse özel depo üzerinden cihazlar arasında eşitlenir. Bağlı değilse taşımak için Veri → Yedek al / Dosya yükle.
 - Faturalar bilgisayarda e-Portal Gelen E-Faturalar sayfasında "e-Fatura indir" yer imiyle JSON olarak indirilir (yer imi Gider > Veri'de). Yer imi yalnızca listeyi okur.
 - Tutarlar KDV hariç, iadeler eksi. Platform komisyonu ve "Gider değil" işaretliler işletme giderine sayılmaz. Bütün faturalar "Ortak" şubededir.
 
