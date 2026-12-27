@@ -107,9 +107,10 @@ const VARSAYILAN = [
   [/FANDF/, 'Hariç (gider değil)'],
 ];
 
-// Veriler yalnızca bu cihazın tarayıcısında durur; GitHub'a gitmez.
+// Veriler bu cihazın tarayıcısında ve (bağlandıysa) özel depoda durur; GitHub'a gitmez.
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem('gider.' + k)) ?? d } catch { return d } };
-const kaydet = (k, v) => localStorage.setItem('gider.' + k, JSON.stringify(v));
+const yaz = (k, v) => localStorage.setItem('gider.' + k, JSON.stringify(v));
+const kaydet = (k, v) => { yaz(k, v); clearTimeout(kaydet.t); kaydet.t = setTimeout(esitle, 1500) };
 let F = ls('faturalar', {}), E = ls('esles', {}), H = ls('haric', {}), M = ls('manuel', []);
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -181,6 +182,7 @@ function ozet() {
   }
   $view.innerHTML = `
   <div class="kpis">
+    ${uyari() ? `<button class="card warn" style="text-align:left;grid-column:1/-1" onclick="git('veri')"><span class="lbl">Fatura çekimi</span><span class="cap" style="display:block;margin:6px 0 0;color:var(--warn)">${uyari()}</span></button>` : ''}
     <div class="card"><span class="lbl">İşletme gideri</span><span class="mid">${tl(sum(iA))}</span><span class="cap" style="margin:0">önceki ${tl(sum(iB))}</span> ${fark(sum(iA), sum(iB))}</div>
     <div class="card"><span class="lbl">Platform komisyonu</span><span class="mid">${tl(sum(plat(A)))}</span><span class="cap" style="margin:0">önceki ${tl(sum(plat(B)))}</span> ${fark(sum(plat(A)), sum(plat(B)))}</div>
     ${sinif.length ? `<button class="card warn" style="text-align:left;border-style:solid" onclick="git('tedarikci')"><span class="lbl">Sınıflanmamış · ${sinif.length} kalem</span><span class="mid">${tl(sum(sinif))}</span><span class="cap" style="margin:0">Kategori seçmek için dokunun</span></button>` : ''}
@@ -268,7 +270,13 @@ async function eportalIndir() {
 
 function veri() {
   const n = Object.keys(F).length, ts = Object.values(F).map(f => f.tarih).sort();
-  $view.innerHTML = `<section class="sec"><h2>Dosya yükle</h2><div class="card">
+  $view.innerHTML = `<section class="sec"><h2>Otomatik eşitleme</h2><div class="card">${B ? `
+  <p class="cap" style="margin:0">${uyari() || 'Bağlı. Faturalar kendiliğinden gelir; seçimler ve elle girilen giderler cihazlar arasında eşitlenir.'}</p>
+  <p class="cap" style="margin:8px 0 0">Son fatura çekimi: ${D?.basari ? zaman(D.basari) : 'henüz yok'}<br>Son eşitleme: ${ls('esitlendi', 0) ? zaman(ls('esitlendi', 0)) : 'henüz yok'}</p>
+  <button class="linkbtn" onclick="esitle(true)">Şimdi eşitle</button> <button class="linkbtn del" style="margin-left:16px" onclick="kopar()">Bağlantıyı kes</button>` : `
+  <form class="fld" onsubmit="baglan(event)"><label class="w">Bağlantı kodu<input name="kod" type="password" autocomplete="off" required></label><button class="primary w">Bağlan</button></form>
+  <p class="cap">Kodu bilgisayardaki F5 Panel Fatura Çekici eklentisinden kopyalayın.</p>`}</div></section>
+  <section class="sec"><h2>Dosya yükle</h2><div class="card">
   <input type="file" accept=".json,application/json" multiple onchange="yukle(this.files)">
   <p class="cap">e-Portal'dan indirilen fatura dosyası ya da yedek. Aynı fatura iki kez sayılmaz.</p></div>
   <p class="cap">Kayıtlı: ${n} fatura${n ? ` (${tarihTR(ts[0])} – ${tarihTR(ts.at(-1))})` : ''}, ${M.length} elle girilen gider, ${Object.keys(E).length} tedarikçi seçimi.</p></section>
@@ -281,7 +289,7 @@ function veri() {
   </ol>
   <p class="cap">Yer imi yalnızca fatura listesini okur; fatura açmaz, okundu işaretlemez, kabul/red yapmaz.</p></div></section>
   <section class="sec"><h2>Yedek</h2><div class="card"><button class="primary" style="margin:0" onclick="yedekAl()">Yedek al</button>
-  <p class="cap">Gider verileri yalnızca bu cihazda durur, cihazlar arasında eşitlenmez. Telefonda da görmek için yedeği telefonda yükleyin. Ayda bir yedek alın.</p></div></section>`;
+  <p class="cap">${B ? '' : 'Gider verileri yalnızca bu cihazda durur, cihazlar arasında eşitlenmez. Telefonda da görmek için yedeği telefonda yükleyin. '}Ayda bir yedek alın.</p></div></section>`;
   document.getElementById('yerimi').href = 'javascript:' + encodeURIComponent('(' + eportalIndir.toString() + ')()');
 }
 
@@ -306,8 +314,9 @@ async function yukle(files) {
     let j; try { j = JSON.parse(await file.text()) } catch { mesaj(file.name + ': okunamadı'); continue }
     if (j.kaynak === 'e-portal') {
       for (const f of j.faturalar) { if (!F[f.id]) yeni++; F[f.id] = f }
+      yaz('faturalar', F);
     } else if (j.yedek) {
-      if (!confirm('Yedek geri yüklensin mi? Bu cihazdaki gider verileri yedektekiyle değiştirilir.')) continue;
+      if (!confirm('Yedek geri yüklensin mi? ' + (B ? 'Bağlı bütün cihazlardaki' : 'Bu cihazdaki') + ' gider verileri yedektekiyle değiştirilir.')) continue;
       ({ F, E, H, M } = j); kaydet('esles', E); kaydet('haric', H); kaydet('manuel', M);
     } else { mesaj(file.name + ': tanınmayan dosya'); continue }
   }
@@ -319,6 +328,92 @@ function yedekAl() {
   a.download = 'gider-yedek-' + bugun.toISOString().slice(0, 10) + '.json'; a.click();
 }
 
+// --- Özel depoyla eşitleme ---
+// Golge: depoyla en son aynı olan hal ("tur|id" -> JSON metni). Yerel veri ondan farklıysa bu cihazda değişmiştir.
+let B = ls('baglanti', null), D = ls('durum', null), esitHata = '';
+const zaman = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+function uyari() {
+  if (!B) return '';
+  if (esitHata) return esitHata;
+  if (D?.sonuc === 'oturum') return 'e-Portal oturumu kapalı. Bilgisayarda e-Portal\'a giriş yapın.';
+  if (D && Date.now() - D.basari > 2 * 864e5) return D.basari ? 'Yeni fatura çekilemiyor. Son çekim: ' + zaman(D.basari) + '. Bilgisayarda Chrome\'u açın.' : 'Henüz fatura çekilemedi. Bilgisayardaki eklentiyi kontrol edin.';
+  return '';
+}
+function duz() {
+  const o = {};
+  for (const [tur, k] of [['fatura', F], ['esles', E], ['haric', H]]) for (const id in k) o[tur + '|' + id] = JSON.stringify(k[id]);
+  for (const m of M) o['manuel|' + m.id] = JSON.stringify(m);
+  return o;
+}
+function uygula(tur, id, metin) {
+  const v = metin === null ? null : JSON.parse(metin);
+  if (tur === 'manuel') { const i = M.findIndex(m => m.id === id); if (v) { if (i < 0) M.push(v); else M[i] = v } else if (i >= 0) M.splice(i, 1); return }
+  const k = { fatura: F, esles: E, haric: H }[tur];
+  if (v === null) delete k[id]; else k[id] = v;
+}
+async function depo(yol, secenek) {
+  let r;
+  try { r = await fetch(B.adres + yol, { ...secenek, headers: { Authorization: 'Bearer ' + B.anahtar, 'Content-Type': 'application/json' } }) }
+  catch { throw new Error('Depoya ulaşılamadı. İnternet bağlantısını kontrol edin.') }
+  if (!r.ok) throw new Error(r.status === 401 ? 'Bağlantı kodu geçersiz. Bağlantıyı kesip yeni kodu girin.' : 'Depo hatası (' + r.status + ').');
+  return r.json();
+}
+// Başka sekmenin yazdıklarını al; yoksa eski sekme onları silinmiş sanır.
+function tazele() { F = ls('faturalar', {}); E = ls('esles', {}); H = ls('haric', {}); M = ls('manuel', []) }
+const esitle = elle => B && navigator.locks.request('gider-esitle', () => esitleSirada(elle));
+async function esitleSirada(elle) {
+  if (!B) return;
+  const bag = B, eskiUyari = uyari();
+  let degisti = false;
+  try {
+    let sira = ls('sira', 0), gelen = [], j;
+    do { j = await depo('/kayit?sonra=' + sira); gelen = gelen.concat(j.kayitlar); sira = j.sira } while (j.devam);
+    if (B !== bag) return;
+    tazele();
+    const golge = ls('golge', {}), yerel = duz(), ilk = !ls('esitlendi', 0);
+    const farkli = new Set([...Object.keys(yerel), ...Object.keys(golge)].filter(k => yerel[k] !== golge[k]));
+    for (const [tur, id, metin] of gelen) {
+      const k = tur + '|' + id;
+      if (tur === 'durum') { D = JSON.parse(metin); yaz('durum', D); degisti = true; continue }
+      // İlk bağlanışta depo geçerlidir; sonrasında bu cihazda bekleyen değişiklik korunur.
+      if (farkli.has(k) && !ilk) continue;
+      farkli.delete(k);
+      if ((yerel[k] ?? null) !== metin) { uygula(tur, id, metin); degisti = true }
+      if (metin === null) delete golge[k]; else golge[k] = metin;
+    }
+    // Fatura panelden silinemez; yerelde eksikse (eski yedek vb.) geri konur.
+    for (const k of farkli) if (k.startsWith('fatura|') && !(k in yerel)) { uygula('fatura', k.slice(7), golge[k]); farkli.delete(k); degisti = true }
+    yaz('faturalar', F); yaz('esles', E); yaz('haric', H); yaz('manuel', M); yaz('golge', golge); yaz('sira', sira);
+    const giden = [...farkli].map(k => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1), yerel[k] ?? null] });
+    for (let i = 0; i < giden.length; i += 500) {
+      const parca = giden.slice(i, i + 500);
+      await depo('/kayit', { method: 'POST', body: JSON.stringify(parca) });
+      if (B !== bag) return;
+      for (const [tur, id, metin] of parca) { if (metin === null) delete golge[tur + '|' + id]; else golge[tur + '|' + id] = metin }
+      yaz('golge', golge);
+    }
+    yaz('esitlendi', Date.now()); esitHata = '';
+    if (elle === true) mesaj('Eşitlendi');
+  } catch (e) { if (B === bag) { esitHata = e.message; if (elle === true) mesaj(e.message) } }
+  finally {
+    // Kullanıcı bir alana yazarken ekran yenilenmez.
+    const yaziyor = $view.contains(document.activeElement) && document.activeElement.matches('input,select');
+    if (!yaziyor && (degisti || sekme === 'veri' || eskiUyari !== uyari())) { ayDoldur(); ciz() }
+  }
+}
+function baglan(ev) {
+  ev.preventDefault();
+  let u; try { u = new URL(ev.target.kod.value.trim()) } catch {}
+  if (!u || u.protocol !== 'https:' || u.hash.length < 33) { mesaj('Bağlantı kodu eksik veya hatalı'); return }
+  temizle(); B = { adres: u.origin, anahtar: u.hash.slice(1) }; yaz('baglanti', B);
+  document.activeElement.blur(); veri(); esitle(true);
+}
+function temizle() { ['baglanti', 'golge', 'sira', 'esitlendi', 'durum'].forEach(k => localStorage.removeItem('gider.' + k)); B = D = null; esitHata = '' }
+function kopar() { if (!confirm('Bağlantı kesilsin mi? Bu cihazdaki veriler kalır, yenileri gelmez.')) return; temizle(); ciz() }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) esitle() });
+addEventListener('online', () => esitle());
+addEventListener('storage', () => { tazele(); B = ls('baglanti', null) });
+
 function ayDoldur() { const s = $ay.value || buAy; $ay.innerHTML = aylar().map(a => `<option value="${a}"${a === s ? ' selected' : ''}>${ayAd(a)}</option>`).join('') }
 let sekme = 'ozet';
 const ciz = () => ({ ozet, faturalar, tedarikci, manuel, veri })[sekme]();
@@ -329,7 +424,7 @@ function git(s) {
 }
 document.getElementById('seg').onclick = e => e.target.dataset.s && git(e.target.dataset.s);
 $ay.onchange = () => { $view.innerHTML = ''; ciz() };
-ayDoldur(); ciz();
+ayDoldur(); ciz(); esitle();
 </script>
 </body>
 </html>
