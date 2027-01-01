@@ -67,7 +67,7 @@ async function settlement(start, end, rid) {
 // Platform deductions on net ciro: [share of net ciro, fixed TL per order]. Yemeksepeti: 12% commission + ~3.5% tax/stopaj, own courier 120 TL.
 const FEES = { ty: [0.384, 0], gt: [0.384, 0], ub: [0.384, 0], mg: [0.40, 0], ys: [0.155, 120], dg: [0, 0] };
 function withNet(c, s) {
-  c.kpi.brut = s.gross; c.kpi.ciro = s.net; c.chC = s.ch; c.chF = {};
+  c.kpi.brut = s.gross; c.kpi.ciro = s.net; c.chC = s.ch; c.chN = s.no; c.chF = {};
   for (const [ch] of CH) c.chF[ch] = (s.ch[ch] || 0) * FEES[ch][0] + (s.no[ch] || 0) * FEES[ch][1];
   c.kpi.fee = Object.values(c.chF).reduce((a, b) => a + b, 0);
   return c;
@@ -361,7 +361,7 @@ function vKanallar() {
   const rows = CH.filter(([c]) => data.chT[c] || data.chC[c] || prev.chC[c]);
   return `<div class="card donut">${donut(data.chC, nf.format(Math.round(sC / 1000)) + 'K ₺', 'ciro')}</div>
   <section class="sec"><h2>Ciro</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${tl(data.chC[c] || 0)}</span>
-   <span class="sub">${pct((data.chC[c] || 0) / sC)} pay · önceki ${tl(prev.chC[c] || 0)} ${delta(data.chC[c] || 0, prev.chC[c] || 0, tl)}${data.chF ? `<br>Kesinti ${tl(data.chF[c] || 0)} · maliyet ${tl(data.chK?.[c] || 0)}<br>Ele geçen <b style="color:var(--ink)">${tl((data.chC[c] || 0) - (data.chF[c] || 0) - (data.chK?.[c] || 0))}</b>` : ''}</span></li>`).join('')}</ul></section>
+   <span class="sub">${data.chN ? `<b style="color:var(--ink)">${nf.format(data.chN[c] || 0)} sipariş</b> · önceki ${nf.format(prev.chN?.[c] || 0)} ${delta(data.chN[c] || 0, prev.chN?.[c] || 0)}<br>` : ''}${pct((data.chC[c] || 0) / sC)} pay · önceki ${tl(prev.chC[c] || 0)} ${delta(data.chC[c] || 0, prev.chC[c] || 0, tl)}${data.chF ? `<br>Kesinti ${tl(data.chF[c] || 0)} · maliyet ${tl(data.chK?.[c] || 0)}<br>Ele geçen <b style="color:var(--ink)">${tl((data.chC[c] || 0) - (data.chF[c] || 0) - (data.chK?.[c] || 0))}</b>` : ''}</span></li>`).join('')}</ul></section>
   <section class="sec"><h2>Ürün adedi</h2><ul class="list">${rows.map(([c, n]) => `<li><span class="nm"><span class="dot" style="background:${chColor(c)}"></span>${n}</span><span class="v">${n0(data.chT[c])}</span>
    <span class="sub">${pct((data.chT[c] || 0) / sT)} pay</span></li>`).join('')}</ul></section>
   <p class="cap">"Getir by Uber Eats" ve "Getir Yemek" Getir'de toplanır. Paket, Gel Al ve salon satışları Diğer'dedir. Adetler menü içi 0 TL ürünleri de sayar.</p>`;
